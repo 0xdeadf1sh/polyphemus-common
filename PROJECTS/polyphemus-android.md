@@ -357,7 +357,11 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
   (features, capture date, image type and the answers entered); setup sends the
-  evaluation keys; model packs and encrypted results are fetched. The photo, the
+  evaluation keys; model packs and encrypted results are fetched. The first-run
+  intro, on its Privacy and Face scan steps, sends one request without the access
+  code to learn whether the server answers, under the same three conditions; it
+  offers the face scan only if it does, and otherwise shows what stands in the
+  way. The photo, the
   secret key and decrypted results never leave the phone; captures and
   reports (a job record with its decrypted output, kept apart from the photo
   and read in Twin → Reports) are stored on it, each store encrypted under its
