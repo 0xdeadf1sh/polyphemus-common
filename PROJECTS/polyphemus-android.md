@@ -1,11 +1,11 @@
-# Polyphemus — working knowledge
+# polyphemus-android — working knowledge
 
 The Android app: reads the CGM, runs forecasting on device, owns the patient's
 data, pushes to paired BLE peripherals over the link, and can mirror a
 subset outward or send encrypted photo features to an analysis server — see
 *Outbound destinations*.
 
-Kotlin + Compose, multi-module Gradle, with a Rust core (`crates/t1dm-core`) over
+Kotlin + Compose, multi-module Gradle, with a Rust core (`crates/polyphemus-core`) over
 JNI. MIT. Sideload-only, never a store listing. Android 12+ on arm64-v8a and
 x86_64; tested on one phone.
 
@@ -28,7 +28,7 @@ and must never block.
 ## Target device
 
 **Floor: Android 12 / API 31. ABIs: arm64-v8a and x86_64**, one list,
-`t1dm.abis` in `gradle.properties`, read by the cargo-ndk cross-build and every
+`polyphemus.abis` in `gradle.properties`, read by the cargo-ndk cross-build and every
 `abiFilters`. Release lint runs with `NewApi` fatal and `checkDependencies`, so an
 unguarded call above API 31 in any module, JVM modules included, fails the build.
 Below API 33 and on x86_64 nothing has run on hardware; that path has run on an
@@ -69,9 +69,9 @@ backward holds the `g·(1 + β·|delta|)` scale constant, as training does.
 **Deviation: the fan it decodes is not the specification's.** `../SPEC/inference.md`
 §8.1 grows the spreads by the learned `spread_growth` table the head file ships
 last, under `constants.SPREAD_GROWTH = "learned-step-table"`. `spread_growth` in
-`crates/t1dm-core/src/head.rs` computes `√d / mean √d` instead, `parse_descriptor`
+`crates/polyphemus-core/src/head.rs` computes `√d / mean √d` instead, `parse_descriptor`
 in `preproc.rs` refuses the new constant, and the head-file reader expects
-`step_weight` last. A model exported by the current `T1DMAI` does not load.
+`step_weight` last. A model exported by the current `polyphemus-ai` does not load.
 
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
@@ -84,12 +84,12 @@ the ExecuTorch graph.
 
 The artifact is a **single fixed shape**; the graph is cut in risk space, with the
 anchor, inverse transform and quantile assembly left to Rust. The exporter lives
-in `T1DMAI/exporters/`, and the **descriptor is the sole source** of pre/post
+in `polyphemus-ai/exporters/`, and the **descriptor is the sole source** of pre/post
 constants — the app never parses a checkpoint pickle, and parses the descriptor
 in the shape the exporter writes rather than projecting it onto a second schema.
 `../SPEC/invariants.md` §4 says why those constants come from the descriptor.
 
-**The model input carries no exercise.** `crates/t1dm-core/src/preproc.rs` takes
+**The model input carries no exercise.** `crates/polyphemus-core/src/preproc.rs` takes
 either layout of `../SPEC/inference.md` §6–7 from the descriptor's `inputs` block
 and refuses any other channel list or feature count. The app keeps its exercise
 record and its panels, and none of it reaches a forecast.
@@ -220,7 +220,7 @@ then puts its forecast first in `InferenceState.predictions` and persists it, so
 graph, glance, link and predicted-excursion alarms follow it. `authorityModelInfo`
 stays null, so the dose advisor and the sensitivity probe withhold; no adapter or band
 fit takes it. The bg window fill and the fan are in the Rust
-core (`zoo.rs`), pinned to `T1DMAI`'s `zoo.golden` vectors.
+core (`zoo.rs`), pinned to `polyphemus-ai`'s `zoo.golden` vectors.
 
 **Compare** builds one backtest plan sized to the longest context of every installed
 model, runs the models on it one after another, and scores each only on the origins
@@ -255,7 +255,7 @@ restarted service seeds the engine from the last stored measured reading, so los
 of signal still fires when the sensor never returns.
 
 No CI runs these on push; the gates are local. `:calc:testDebugUnitTest` pins the
-calculator invariants, and `cargo test -p t1dm-core` holds the core to bit-for-bit
+calculator invariants, and `cargo test -p polyphemus-core` holds the core to bit-for-bit
 vectors.
 
 ## Outbound destinations
@@ -296,7 +296,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
-  without `T1dmApplication`. A cloud backup also needs the transport's
+  without `PolyphemusApplication`. A cloud backup also needs the transport's
   client-side encryption flag while `privacy.system_backup_e2e` (on by default)
   is set; a phone-to-phone transfer is exempt from that second switch.
   Keystore-wrapped secrets and the external files are never copied. Offline does
@@ -522,11 +522,11 @@ the known-good state beats switching off an optimization the author wants on.
 
 Optional; the app is fully functional without it. `../SPEC/link.md` is the
 contract. The phone is the central and holds any number of pairings, one link
-each; no ESP32 peripheral is built, and `T1DMKDE` is the peripheral in use.
+each; no ESP32 peripheral is built, and `polyphemus-kde` is the peripheral in use.
 
 The session crypto and every frame and record codec are the Rust crate
-`crates/t1dm-link`, which `T1DMKDE` builds from this checkout by path;
-`crates/t1dm-core/src/link.rs` is only its uniffi face, and `:link` reaches it
+`crates/polyphemus-link`, which `polyphemus-kde` builds from this checkout by path;
+`crates/polyphemus-core/src/link.rs` is only its uniffi face, and `:link` reaches it
 through the `LinkCodec` port. The GATT UUIDs in `LinkGatt` are the one second
 copy, pinned to the crate's `records_golden.json` by `LinkGattGoldenTest`.
 

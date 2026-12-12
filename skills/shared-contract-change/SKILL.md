@@ -1,7 +1,7 @@
 ---
 name: shared-contract-change
 description: >-
-  MANDATORY before changing anything the T1DM sister repositories share — the five-minute grid,
+  MANDATORY before changing anything the Polyphemus sister repositories share — the five-minute grid,
   tz_offset, physiologic units or scales, either Kovatchev risk space, the curve mathematics, the
   quantile/circadian forecast layout, the model descriptor format, the metric
   definitions, or the link. These exist in more
@@ -27,7 +27,7 @@ places across three repositories and three languages.
 Search all four sibling checkouts:
 
 ```
-rg -n '<the constant, field name, or formula>' ../T1DMSIM ../T1DMAI ../polyphemus-android ../T1DMKDE
+rg -n '<the constant, field name, or formula>' ../polyphemus-sim ../polyphemus-ai ../polyphemus-android ../polyphemus-kde
 ```
 
 List what was found before proceeding. A surprising count is itself the finding;
@@ -44,7 +44,7 @@ section into a consumer's documentation. A project's `docs/` entry is a stub
 naming the specification and carrying only what is local to that project.
 `scripts/check-no-copies.sh` enforces this.
 
-Sweep the rest of `T1DMCOMMON` in the same pass: a `PROJECTS/` entry the change
+Sweep the rest of `polyphemus-common` in the same pass: a `PROJECTS/` entry the change
 outdates, a known deviation it resolves, an open question it answers. Resolved
 entries are **deleted**, not annotated. See *Keeping this repository true* in
 `CLAUDE.md`.
@@ -78,7 +78,7 @@ scripts/check-no-copies.sh
 
 End with an explicit list: which repositories still need the corresponding
 change, which call sites were unreachable, which open questions the change
-depends on, and anything in `T1DMCOMMON` left stale — named by file and by claim.
+depends on, and anything in `polyphemus-common` left stale — named by file and by claim.
 
 ## What does not need this skill
 
@@ -87,5 +87,5 @@ whose effect stops at the edge of one repository. When in doubt, ask whether a
 second repository would have to change too.
 
 One thing still applies: a purely local change that falsifies something written
-in `T1DMCOMMON` — a project's gates, its module map, which backends it runs —
+in `polyphemus-common` — a project's gates, its module map, which backends it runs —
 owes that correction regardless.

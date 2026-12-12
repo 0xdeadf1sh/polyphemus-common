@@ -4,7 +4,7 @@
 set -uo pipefail
 
 ROOT="${1:-..}"
-PROJECTS=(T1DMSIM T1DMAI Polyphemus T1DMKDE)
+PROJECTS=(polyphemus-sim polyphemus-ai polyphemus-android polyphemus-kde)
 THRESHOLD=3
 
 TARGETS=()
@@ -88,7 +88,7 @@ if [ $fail -ne 0 ]; then
   cat <<'EOF'
 
 A specification has been copied into a sibling repository. Replace the copy with
-a stub pointing at the T1DMCOMMON document, folding any genuinely local content
+a stub pointing at the polyphemus-common document, folding any genuinely local content
 into that stub. If the copy is the newer of the two, amend the specification
 here first — the correction belongs in the original, not in the copy.
 EOF

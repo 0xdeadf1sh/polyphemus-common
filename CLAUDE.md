@@ -1,13 +1,13 @@
-# T1DM suite — shared working rules
+# Polyphemus suite — shared working rules
 
 ## Start here
 
-**You are running in `T1DMCOMMON`, which is not where the work happens.** This
+**You are running in `polyphemus-common`, which is not where the work happens.** This
 repository holds the specifications and rules the suite shares. The software
 lives in sibling checkouts, one directory up:
 
 ```
-../T1DMSIM      ../T1DMAI      ../polyphemus-android      ../T1DMKDE
+../polyphemus-sim      ../polyphemus-ai      ../polyphemus-android      ../polyphemus-kde
 ```
 
 Before doing anything in a project, read, in this order:
@@ -24,15 +24,15 @@ Before doing anything in a project, read, in this order:
 
 | Project | `CLAUDE.md` | Skills | `docs/` |
 | --- | --- | --- | --- |
-| `../T1DMSIM` | yes | — | `math.md` |
-| `../T1DMAI` | yes | — | `INFERENCE.md` → `SPEC/inference.md` |
+| `../polyphemus-sim` | yes | — | `math.md` |
+| `../polyphemus-ai` | yes | — | `INFERENCE.md` → `SPEC/inference.md` |
 | `../polyphemus-android` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `LINK_BLE.md` → `SPEC/link.md` |
-| `../T1DMKDE` | yes | `kde-apply` | — |
+| `../polyphemus-kde` | yes | `kde-apply` | — |
 
 `CGM.md` must **never** be promoted here, in any part: see *What must never enter
 this repository*.
 
-`Polyphemus`'s skills are mandatory gates in their own right, and its build and
+`polyphemus-android`'s skills are mandatory gates in their own right, and its build and
 branch discipline live in its `CLAUDE.md` rather than here.
 
 Write only to the project you were asked to change. Read the others freely.
@@ -52,7 +52,7 @@ than a delivery schedule lives in a memory, not in any source file.
 
 **On demand, not in bulk.** Each directory has a `MEMORY.md` index, one line per
 memory. Read the index and open only the entries your task touches. There are
-more than twenty for `Polyphemus` alone.
+more than twenty for `polyphemus-android` alone.
 
 Two cautions:
 
@@ -70,19 +70,19 @@ Two are **active** — running software that holds a patient's live record:
 
 | Repository | Role | Language |
 | --- | --- | --- |
-| `Polyphemus` | The Android app. Reads the CGM, runs inference on device, owns the patient's data. | Kotlin + Rust |
-| `T1DMKDE` | A Plasma wallpaper, a panel widget, and their BLE daemon. Shows what the phone pushes over the link. | Rust + QML |
+| `polyphemus-android` | The Android app. Reads the CGM, runs inference on device, owns the patient's data. | Kotlin + Rust |
+| `polyphemus-kde` | A Plasma wallpaper, a panel widget, and their BLE daemon. Shows what the phone pushes over the link. | Rust + QML |
 
 Two are **passive** — offline tooling, run by hand, not part of any running
 system:
 
 | Repository | Role | Language |
 | --- | --- | --- |
-| `T1DMSIM` | Behavioural simulator. Generates the synthetic traces the model pretrains on. | Python |
-| `T1DMAI` | Training and ExecuTorch export. Produces the model artifact and its descriptor. | Python |
+| `polyphemus-sim` | Behavioural simulator. Generates the synthetic traces the model pretrains on. | Python |
+| `polyphemus-ai` | Training and ExecuTorch export. Produces the model artifact and its descriptor. | Python |
 
 This governs how strongly each shared fact binds. A disagreement that reaches
-`Polyphemus` or `T1DMKDE` at run time is a live defect: it misreads, misstores or
+`polyphemus-android` or `polyphemus-kde` at run time is a live defect: it misreads, misstores or
 misdisplays a patient record. One confined to the passive repositories surfaces at
 the next training or export run, where a human is present.
 
@@ -147,17 +147,17 @@ Changing any of these in one repository obliges you to check its counterparts:
 | Concept | Written in | Binds |
 | --- | --- | --- |
 | The five-minute grid, timestamps | `SPEC/invariants.md` §1 | all four |
-| `tz_offset` | `SPEC/invariants.md` §2 | `T1DMSIM`, `T1DMAI`, `Polyphemus` |
+| `tz_offset` | `SPEC/invariants.md` §2 | `polyphemus-sim`, `polyphemus-ai`, `polyphemus-android` |
 | Physiologic units, scales, sign conventions | `SPEC/invariants.md` §3 | all four |
-| The two risk spaces | `SPEC/invariants.md` §4 | `T1DMSIM`, `T1DMAI`, `Polyphemus` |
-| Meal-appearance and insulin-action curve mathematics | `SPEC/invariants.md` §5 | `T1DMSIM`, `T1DMAI`, `Polyphemus` |
-| Quantile levels and order, horizon, circadian bins | `SPEC/invariants.md` §6, `SPEC/inference.md` | `T1DMAI` → `Polyphemus` → `T1DMKDE` |
-| The metric levels, band projection, CG-EGA anchoring | `SPEC/invariants.md` §6.1–6.3 | `T1DMAI` ↔ `Polyphemus` |
-| The model descriptor format, graph cut, decode | `SPEC/inference.md` | `T1DMAI` → `Polyphemus` |
-| The pretraining cache: row geometry, tail arms, doses, meta keys | `SPEC/cache.md` | `T1DMSIM` → `T1DMAI` |
-| The conformal band correction — its apply AND its fit | `SPEC/inference.md` §8.4 | `T1DMAI` ↔ `Polyphemus` |
-| The link: pairing, session crypto, record layouts | `SPEC/link.md` | `Polyphemus` → `T1DMKDE` |
-| The zoo descriptor, window inputs, conformal band offsets | `SPEC/zoo.md` | `T1DMAI` → `Polyphemus` |
+| The two risk spaces | `SPEC/invariants.md` §4 | `polyphemus-sim`, `polyphemus-ai`, `polyphemus-android` |
+| Meal-appearance and insulin-action curve mathematics | `SPEC/invariants.md` §5 | `polyphemus-sim`, `polyphemus-ai`, `polyphemus-android` |
+| Quantile levels and order, horizon, circadian bins | `SPEC/invariants.md` §6, `SPEC/inference.md` | `polyphemus-ai` → `polyphemus-android` → `polyphemus-kde` |
+| The metric levels, band projection, CG-EGA anchoring | `SPEC/invariants.md` §6.1–6.3 | `polyphemus-ai` ↔ `polyphemus-android` |
+| The model descriptor format, graph cut, decode | `SPEC/inference.md` | `polyphemus-ai` → `polyphemus-android` |
+| The pretraining cache: row geometry, tail arms, doses, meta keys | `SPEC/cache.md` | `polyphemus-sim` → `polyphemus-ai` |
+| The conformal band correction — its apply AND its fit | `SPEC/inference.md` §8.4 | `polyphemus-ai` ↔ `polyphemus-android` |
+| The link: pairing, session crypto, record layouts | `SPEC/link.md` | `polyphemus-android` → `polyphemus-kde` |
+| The zoo descriptor, window inputs, conformal band offsets | `SPEC/zoo.md` | `polyphemus-ai` → `polyphemus-android` |
 
 Anything on that list is a cross-repository change. Read
 `skills/shared-contract-change` before touching it.
@@ -174,14 +174,14 @@ number — over showing a value you cannot justify.
 
 ## What must never enter this repository
 
-`T1DMCOMMON` is public. Some of its consumers are not: `Polyphemus`'s `private`
+`polyphemus-common` is public. Some of its consumers are not: `polyphemus-android`'s `private`
 branch is unpublished, backed up only to a private GitHub repository, and its
 `docs/CGM.md` documents reverse-engineered CGM
 sensor-control protocol. That repository has twice had to be deleted after private
 content reached GitHub.
 
 `polyphemus-backend` (`../polyphemus-backend`), the analysis service behind Polyphemus's encrypted
-analysis, is a private repository; nothing from it may enter `T1DMCOMMON`.
+analysis, is a private repository; nothing from it may enter `polyphemus-common`.
 
 Read `skills/common-boundary` before adding a file. Never move here:
 
@@ -199,9 +199,9 @@ The sister repositories are checked out beside each other. Read them freely;
 write only to the one you were asked to change. A change to another repository is
 a separate, explicit task — report what it needs instead of reaching into it.
 
-### Polyphemus has two branches, and most work belongs on both
+### polyphemus-android has two branches, and most work belongs on both
 
-`Polyphemus` keeps `main` and `private`. Both carry the reverse-engineered
+`polyphemus-android` keeps `main` and `private`. Both carry the reverse-engineered
 connected-session work — the connected sources and the session crypto. One thing
 separates them: `private` reads a sensor past its rated life; `main` shows the
 sensor expired, stores and alarms on nothing past expiry, and carries no in-app

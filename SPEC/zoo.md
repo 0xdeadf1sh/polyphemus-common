@@ -1,9 +1,9 @@
 # The zoo contract
 
-*Binds: `T1DMAI` → `Polyphemus`.*
+*Binds: `polyphemus-ai` → `polyphemus-android`.*
 
 A zoo model is a direct forecaster: raw glucose and dose windows in, a 24-slot
-median out. `T1DMAI`'s `zoo/export.py` writes it; `Polyphemus` runs it beside the
+median out. `polyphemus-ai`'s `zoo/export.py` writes it; `Polyphemus` runs it beside the
 transformer of `inference.md`. Nothing of `inference.md` applies to it: no risk
 space, no patches, no masked spans, no head, no circadian output.
 

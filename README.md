@@ -1,16 +1,16 @@
-# T1DMCOMMON
+# polyphemus-common
 
-Shared specifications and working rules for the T1DM suite — four repositories
+Shared specifications and working rules for the Polyphemus suite — four repositories
 that between them implement one physiology, one model contract and one link.
 
 | Repository | Role |
 | --- | --- |
-| [T1DMSIM](https://github.com/0xdeadf1sh/T1DMSIM) | Behavioural simulator; generates the synthetic traces the model pretrains on |
-| [T1DMAI](https://github.com/0xdeadf1sh/T1DMAI) | Training and ExecuTorch export; produces the model artifact and its descriptor |
+| [polyphemus-sim](https://github.com/0xdeadf1sh/polyphemus-sim) | Behavioural simulator; generates the synthetic traces the model pretrains on |
+| [polyphemus-ai](https://github.com/0xdeadf1sh/polyphemus-ai) | Training and ExecuTorch export; produces the model artifact and its descriptor |
 | [polyphemus-android](https://github.com/0xdeadf1sh/polyphemus-android) | The Android app; reads the CGM, runs inference on device, owns the patient's data |
-| [T1DMKDE](https://github.com/0xdeadf1sh/T1DMKDE) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the link |
+| [polyphemus-kde](https://github.com/0xdeadf1sh/polyphemus-kde) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the link |
 
-Polyphemus was formerly named T1DMDROID.
+The suite was formerly named T1DM. Polyphemus was formerly named T1DMDROID.
 
 > [!CAUTION]
 > Research use only: not a medical device, not clinically validated, and never to be used for
@@ -44,10 +44,10 @@ SPEC/
 scripts/
   check-no-copies.sh   fails when a specification has been copied into a project
 PROJECTS/
-  T1DMSIM.md       per-project working knowledge: constraints, traps, gates,
-  T1DMAI.md        and the conventions each project's author has settled on
-  Polyphemus.md
-  T1DMKDE.md
+  polyphemus-sim.md       per-project working knowledge: constraints, traps, gates,
+  polyphemus-ai.md        and the conventions each project's author has settled on
+  polyphemus-android.md
+  polyphemus-kde.md
 skills/
   enter-project/            orientation ritual before working on a sister project
   shared-contract-change/   protocol for changing anything shared
@@ -59,11 +59,11 @@ skills/
 The four projects are sibling checkouts of this one:
 
 ```
-├── T1DMCOMMON     <- you are here
-├── T1DMSIM
-├── T1DMAI
-├── Polyphemus
-└── T1DMKDE
+├── polyphemus-common     <- you are here
+├── polyphemus-sim
+├── polyphemus-ai
+├── polyphemus-android
+└── polyphemus-kde
 ```
 
 Work begins here, so the shared rules are in hand before any code is. `CLAUDE.md`

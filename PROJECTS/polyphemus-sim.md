@@ -1,4 +1,4 @@
-# T1DMSIM — working knowledge
+# polyphemus-sim — working knowledge
 
 Seed-driven generator of synthetic Type 1 Diabetes glucose traces. It models
 patient *behaviour* — carbohydrate intake, insulin action and insulin sensitivity
@@ -6,7 +6,7 @@ patient *behaviour* — carbohydrate intake, insulin action and insulin sensitiv
 glucose. The simulator is deterministic: repeated runs are bitwise equal. Python.
 MIT.
 
-Passive tooling. It produces the corpus `T1DMAI` pretrains on, builds the blosc2
+Passive tooling. It produces the corpus `polyphemus-ai` pretrains on, builds the blosc2
 cache, and emits the normalization statistics that pipeline consumes.
 `../SPEC/cache.md` is that cache's contract: row geometry, the four
 counterfactual tails, the arrays and the meta keys. `cache_simulator.py` builds
@@ -18,7 +18,7 @@ by the repository's own files reaches the contract.
 
 Patients here never exercise: no constant, patient field, event channel, step key
 or normalized channel for it. `../SPEC/invariants.md` §3 and §5 keep the unit and
-the curve for `Polyphemus` alone.
+the curve for `polyphemus-android` alone.
 
 ## The dosing policy
 

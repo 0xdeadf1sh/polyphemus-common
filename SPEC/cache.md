@@ -1,10 +1,10 @@
 # The pretraining cache contract
 
-*Binds: `T1DMSIM` → `T1DMAI`.*
+*Binds: `polyphemus-sim` → `polyphemus-ai`.*
 
-`T1DMSIM/cache_simulator.py` writes the pool `T1DMAI` pretrains on, and the
+`polyphemus-sim/cache_simulator.py` writes the pool `polyphemus-ai` pretrains on, and the
 trainer memory-maps it. A training run that simulates instead of reading the pool
-builds its rows through `T1DMSIM`'s own row builder: one implementation, never a
+builds its rows through `polyphemus-sim`'s own row builder: one implementation, never a
 second copy in the trainer. This document fixes the row geometry, the
 counterfactual tails, and what the arrays on disk mean.
 

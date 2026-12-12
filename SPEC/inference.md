@@ -1,14 +1,14 @@
 # The inference contract
 
-*Binds: `T1DMAI` → `Polyphemus`.*
+*Binds: `polyphemus-ai` → `polyphemus-android`.*
 
-A hardware- and framework-agnostic account of loading a trained T1DMAI checkpoint
+A hardware- and framework-agnostic account of loading a trained polyphemus-ai checkpoint
 and producing a blood-glucose (BG) forecast — on CPU, GPU, NPU, mobile, or a
-non-PyTorch runtime. Verified against `T1DMAI`'s own source: `config.py`,
+non-PyTorch runtime. Verified against `polyphemus-ai`'s own source: `config.py`,
 `model.py`, `utils.py`, `normalization.py`, `inference.py`.
 
-**This is the only copy.** `T1DMAI` produces what is described here and
-`Polyphemus` consumes it; each keeps a stub pointing at this document. Changing
+**This is the only copy.** `polyphemus-ai` produces what is described here and
+`polyphemus-android` consumes it; each keeps a stub pointing at this document. Changing
 anything below is a shared-contract change — read
 `../skills/shared-contract-change` first.
 
@@ -75,7 +75,7 @@ A checkpoint is a `torch.save` pickle:
 
 ```python
 import torch
-ckpt = torch.load("t1dmai.pt", map_location="cpu", weights_only=False)
+ckpt = torch.load("polyphemus_best.pt", map_location="cpu", weights_only=False)
 ```
 
 ### 2.1 Checkpoint keys
@@ -103,9 +103,9 @@ the architecture dimensions from the state-dict tensor shapes
 not a feature switch: nothing in the decode branches on it. A consumer is free to
 reject a version it does not know, but that makes the string a hard gate, and
 every consumer holding such a gate must be re-pointed in the same change that
-moves `T1DMAI/config.py`'s `ARCH_VERSION`. An artifact whose version no shipped
-consumer accepts must not be deployed. `Polyphemus` accepts `risk-v7` only
-(`crates/t1dm-core/src/preproc.rs:22`, `testdata/reference_descriptor.json:8`,
+moves `polyphemus-ai/config.py`'s `ARCH_VERSION`. An artifact whose version no shipped
+consumer accepts must not be deployed. `polyphemus-android` accepts `risk-v7` only
+(`crates/polyphemus-core/src/preproc.rs:22`, `testdata/reference_descriptor.json:8`,
 the `Inference.kt:74` comment); those three move with `ARCH_VERSION`.
 
 ### 2.2 Which weights to run
@@ -135,7 +135,7 @@ descriptor names.
 
 ## 3. Architecture
 
-`T1DMAI` takes **no constructor arguments**; it reads every dimension from
+The model class `Polyphemus` takes **no constructor arguments**; it reads every dimension from
 `config.py` module globals at construction. To rebuild the graph, set those
 globals from the checkpoint and instantiate.
 
@@ -426,7 +426,7 @@ embedded stats — they are exactly what the model was trained with.
 ### 6.1 The events layout
 
 Nine normalized channels: `bg_absolute`, then each dose at its **onset step** only
-(`T1DMSIM/simulator.EVENT_CHANNELS`, this order):
+(`polyphemus-sim/simulator.EVENT_CHANNELS`, this order):
 
 | channel | raw value on a dosed step | transform |
 |---|---|---|
@@ -445,7 +445,7 @@ map to 0). Every non-dosed step is 0 raw. `N_INPUT_FEATURES = 10`, `PATCH_DIM = 
 `bg_masked` at feat 9.
 
 **From a logged dose** — the rule the phone corpus was converted under
-(`T1DMAI/polyphemus_converter.py`), which a consumer must reproduce:
+(`polyphemus-ai/polyphemus_converter.py`), which a consumer must reproduce:
 
 - **Onset.** `round((ts − grid_start) / 5 min)`; a dose whose onset falls outside the
   window is absent, whatever its action tail. Doses sharing a step sum; their
@@ -591,7 +591,7 @@ with distance from the forecast origin, which a window's own six means cannot.
 
 The head file ships `g` as its last tensor, `spread_growth`, after `step_weight`,
 already normalized; a consumer multiplies by it and derives nothing. How training
-parameterizes it is `T1DMAI`'s own.
+parameterizes it is `polyphemus-ai`'s own.
 
 `tie_beta` is the descriptor's `constants.SPREAD_TIE_BETA`, the checkpoint's
 `spread_tie_beta` buffer. `constants.SPREAD_GROWTH` is `"learned-step-table"`. A
@@ -745,8 +745,8 @@ nothing.
 
 **Where each fit lives.** A checkpoint-carried delta is fit on the **simulator**
 distribution; for real-world CGM it must be re-fit per cohort or omitted, and the
-export path ships none. Off device, `T1DMAI/conformal.py` fits and applies one
-delta and `T1DMAI/mondrian.py` bins it into a stack. On device, `Polyphemus` fits a
+export path ships none. Off device, `polyphemus-ai/conformal.py` fits and applies one
+delta and `polyphemus-ai/mondrian.py` bins it into a stack. On device, `Polyphemus` fits a
 **marginal** per-patient delta from forecasts replayed over the patient's own recent history — one
 `(step, τ)` correction, no region axis — and applies it only to fans that are
 drawn: its own, and the forecast record it pushes to peripherals (`link.md` §5.5,
@@ -811,15 +811,15 @@ recipes; `predict_what_if` is `predict` with `overrides`.
 
 ```python
 import numpy as np, torch
-from model import T1DMAI
+from model import Polyphemus
 from inference import predict
 from normalization import normalize, CHANNEL_NAMES
 from config import MIN_CONTEXT_PATCHES, PATCH_SIZE, N_INPUT_FEATURES
 
 # 1. Load a checkpoint and its embedded stats.
-ckpt   = torch.load("t1dmai.pt", map_location="cpu", weights_only=False)
+ckpt   = torch.load("polyphemus_best.pt", map_location="cpu", weights_only=False)
 stats  = ckpt["normalization_stats"]
-model  = T1DMAI()                                   # dims read from config.py
+model  = Polyphemus()                               # dims read from config.py
 sd, ema = ckpt["model_state_dict"], ckpt.get("model_ema_state_dict")
 merged = {k: ema.get(k, v) for k, v in sd.items()} if ema else dict(sd)
 model.load_state_dict(merged, strict=False)

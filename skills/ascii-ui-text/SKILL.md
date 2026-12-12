@@ -1,7 +1,7 @@
 ---
 name: ascii-ui-text
 description: >-
-  MANDATORY before writing or editing any string a user sees in any T1DM project: Compose `Text`,
+  MANDATORY before writing or editing any string a user sees in any Polyphemus suite project: Compose `Text`,
   string resources, notifications, widgets, QML labels. Every such
   string is ASCII only. The one exception is the BG direction arrow.
   Triggers: "add a label",
@@ -39,7 +39,7 @@ The trend glyphs are Unicode, because ASCII stand-ins (`^^ / -> \ vv`) do not re
 | falling fast | `⇊` |
 
 - The set is defined once, in Polyphemus `BgFormat.arrow`. Call it; do not redraw the arrow.
-- A link consumer (T1DMKDE) draws the same set from the trend enum it receives.
+- A link consumer (polyphemus-kde) draws the same set from the trend enum it receives.
 
 ## Exception: letters of a translation
 

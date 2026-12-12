@@ -1,17 +1,17 @@
 ---
 name: common-boundary
 description: >-
-  MANDATORY before adding, moving, or promoting any file into T1DMCOMMON. This repository is public
-  and is consumed by repositories that are not — Polyphemus's private branch is never published and
+  MANDATORY before adding, moving, or promoting any file into polyphemus-common. This repository is public
+  and is consumed by repositories that are not — polyphemus-android's private branch is never published and
   carries the reverse-engineered CGM protocol document, the sensor reset and real patient data, and
   that repository has twice had to be deleted after such content reached GitHub. Triggers: "move this into common", "promote", "share
-  this constant", "put it in the spec", adding any file under T1DMCOMMON, or copying anything out of
+  this constant", "put it in the spec", adding any file under polyphemus-common, or copying anything out of
   a sister repository into it.
 ---
 
-# What may enter T1DMCOMMON
+# What may enter polyphemus-common
 
-`T1DMCOMMON` is published. Treat every file placed here as already public. A
+`polyphemus-common` is published. Treat every file placed here as already public. A
 push is not undoable: GitHub keeps unreferenced commits reachable by SHA long
 after a branch moves, so a force-push does not retract an exposure. Deleting the
 repository is the only complete remedy, and that has been necessary twice.
