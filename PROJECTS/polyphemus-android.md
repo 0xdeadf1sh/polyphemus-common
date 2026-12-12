@@ -291,8 +291,8 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   access code and the network address. A plain `http://` URL is refused unless
   that one host was opted in (`analyze.cleartext_host`). The bearer token is
   sent only to the origin its code was redeemed on. `polyphemus-android`'s
-  `docs/ANALYZE.md` holds the rest; the wire contract belongs to
-  `polyphemus-backend`, not to `SPEC/`.
+  `docs/ANALYZE.md` is the public summary; the wire contract and the pipeline
+  details belong to `polyphemus-backend`, not to `SPEC/`.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
