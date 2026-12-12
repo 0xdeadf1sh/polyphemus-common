@@ -57,8 +57,11 @@ registers this one and `BackendId` carries no other executing path.
 
 **Only an `executorch_xnnpack` artifact loads.** `ModelStore` refuses a descriptor
 declaring any other engine, so a model built for a delegate this runtime does not
-register never loads. A model reaches the phone by `adb push` of its `.pte` and
-`descriptor.json` into the app's external-files `models/` directory.
+register never loads. No model ships in the APK. A zoo model is downloaded on demand
+from the Hugging Face collection `0xdeadf1sh/blood-glucose-forecasters` (Models →
+BG Forecasting, diabetic mode only); any other model arrives by zip import or by
+`adb push` of its `.pte` and `descriptor.json` into the app's external-files
+`models/` directory.
 
 **Only a horizon-tied, √-grown fan decodes.** `parse_descriptor` refuses a
 descriptor without `constants.SPREAD_TIE_BETA` or with any `constants.SPREAD_GROWTH`
@@ -211,8 +214,10 @@ the hindsight sweep, an alarm or a dose. An attached adapter scores in-sample on
 the days it was fitted on.
 
 **Zoo models are a second family, kept apart.** A `t1dm-zoo-1` bundle
-(`../SPEC/zoo.md`) imports through the same zip path; the Hugging Face form is not
-read. `ModelStore.discover`
+(`../SPEC/zoo.md`) imports through the same zip path, or downloads in its Hugging
+Face form: `HfCatalog` fetches every root descriptor and `.pte`, each checked against
+its LFS sha256 or git blob sha1, and records which model ids each repo installed.
+Removing a repo deletes those models; the repo stays listed. `ModelStore.discover`
 skips it so the transformer path never sees it. `ZooController` parses every zoo
 descriptor, loads the selected one alone, runs it each forecast tick from
 `fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`
