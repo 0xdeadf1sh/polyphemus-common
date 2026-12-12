@@ -59,7 +59,8 @@ registers this one and `BackendId` carries no other executing path.
 declaring any other engine, so a model built for a delegate this runtime does not
 register never loads. No model ships in the APK. A zoo model is downloaded on demand
 from the Hugging Face collection `0xdeadf1sh/blood-glucose-forecasters` (Models →
-BG Forecasting, diabetic mode only); any other model arrives by zip import or by
+BG Forecasting, diabetic mode only); the list is fetched only on Sync and cached. Any
+other model arrives by zip import or by
 `adb push` of its `.pte` and `descriptor.json` into the app's external-files
 `models/` directory.
 
