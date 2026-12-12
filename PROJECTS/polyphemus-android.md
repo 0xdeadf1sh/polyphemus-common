@@ -226,6 +226,75 @@ core (`zoo.rs`), pinned to `polyphemus-ai`'s `zoo.golden` vectors.
 model, runs the models on it one after another, and scores each only on the origins
 all of them forecast, so the ranking is on shared windows.
 
+**A descriptor without a `kovatchev` block is refused, not defaulted.** Its
+physical bounds are what the rail-pinned degeneracy check tests against; given the
+wrong range that check cannot fire.
+
+**The BG pre-filter is the app's, not the contract's.** The reference pipeline
+applies no smoother. The app offers a causal Savitzky-Golay filter on BG only,
+before normalization: the degree-2 fit over `x[t−(w−1) : t+1]` read at `t`, left
+edge replicated with `x[0]`. The window is odd, one of `1, 7, 13, 19, 25` samples,
+default `7`; `w = 1` is the raw signal. For `w = 7` the taps are
+`[5, −3, −6, −4, 3, 15, 32] / 42`. `last_bg` is read off the filtered series, so the
+filter moves the anchor; wider windows cut white noise but settle slower on a turn
+and overshoot a spike further. Carb and insulin are never filtered. BG clamping to
+the descriptor's range and the zero floor on doses sit outside the filter. One
+window is shared by the forecast cycle, the calculator's rolls and the dashboard
+overlay; `build_context` rejects a non-odd window, so callers snap to a detent.
+
+**The band fit's split and floors.** The replayed windows are ordered by origin
+and split chronologically, older 70 % calibration, newer 30 % held out and scored,
+so the stored coverage and width describe windows the correction never saw. Below
+144 calibration windows the correction is zero and the panel names both counts;
+the crate raises any lower threshold to 19, where the extreme levels' order
+statistics would clamp. A model whose horizon cannot be read from its descriptor
+is not fitted. While a rolled band is drawn, the BG panel's overlay and hindsight
+sweep drop the correction: the roll's tail runs past the horizon the delta was
+fitted at, and one panel carries one basis. A roll no longer than the validated
+horizon, or a degenerate one, draws only a median and takes nothing away. The
+descriptor's `conformal.enabled` flag is read by nothing.
+
+**How an adapter is fitted.** Windows are replayed through the graph to recover
+`hidden` (never stored: it goes stale with the artifact) and paired with the BG
+that followed; a horizon gap drops the window, a context gap is masked as the cycle
+masks it. The loss is read on the assembled fan, under one of three objectives:
+**RMSE** (median squared error through 120 min plus the other six levels' pinball
+loss, each over its frozen training mean; a model shorter than 120 min is refused),
+**DTS A** (the same with the DTS grid's `|risk|`), or **Dose response** (pinball
+over the seven levels in risk space). The gradient is analytic, gated by a
+finite-difference test. The newest quarter of windows is held out and scored each
+epoch on the objective's metric; the best epoch is returned, the frozen head
+included, with before and after stored on the adapter's row. Under Dose response
+an epoch is returnable only if the counterfactual guard passes it, unless the guard
+cannot pass the frozen head either.
+
+**The counterfactual guard, in detail.** Each window is replayed again with one
+unit of rapid insulin added to the horizon as the preset's action curve (an events
+model takes it as one bolus at the horizon's first step, merged with any bolus
+there). The distillation term pins the adapted median's difference to the frozen
+model's, in risk space. At attach the same response is measured on held-out
+windows: the ratio in risk space, the mg/dL-per-unit pair beside it gating the
+"nothing to preserve" floor. The verdict is Pass, Blocked or Inconclusive, stored
+with its inputs; `LabController.attach` refuses Blocked, Inconclusive and
+unmeasured, which is what an imported or restored adapter is. A re-fit makes a new
+row with no override. The guard measures preservation, not correctness: a
+wrong-signed response passes if the adapter keeps the sign, and exposing that is
+the sensitivity probe's job.
+
+**An adapter fails closed.** A model whose attached adapter cannot be applied — an
+unusable head, a graph with no `hidden` — publishes no forecast that cycle, rather
+than a frozen one that would be stored and alarmed on unmarked. The head's
+reproduction of `head_raw` is checked once per model at first run; a mismatch
+disables the adapter path for that model. The adapted fan is the one forecaster:
+drawn, stored, pushed, classified and rolled by the calculator. Adapters live in
+the `lora` table and ride the archive; a restore brings them back detached.
+
+**Curve editing.** `Edit` on the BG panel selects a stretch by drag; **Cut** erases
+every stored BG in it, the only deliberate destruction of measured data in the app,
+and **Undo** restores the last cut with provenance for the session. A fit window's
+anchor must be a measured reading: the pinball target, the frozen baseline and both
+guard reads are taken against it.
+
 ## Safety posture
 
 **Advisory only. The app never actuates insulin** — no pump, no closed loop. It
