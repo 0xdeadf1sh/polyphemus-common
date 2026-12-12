@@ -7,7 +7,7 @@ that between them implement one physiology, one model contract and one link.
 | --- | --- |
 | [T1DMSIM](https://github.com/0xdeadf1sh/T1DMSIM) | Behavioural simulator; generates the synthetic traces the model pretrains on |
 | [T1DMAI](https://github.com/0xdeadf1sh/T1DMAI) | Training and ExecuTorch export; produces the model artifact and its descriptor |
-| [Polyphemus](https://github.com/0xdeadf1sh/Polyphemus) | The Android app; reads the CGM, runs inference on device, owns the patient's data |
+| [polyphemus-android](https://github.com/0xdeadf1sh/polyphemus-android) | The Android app; reads the CGM, runs inference on device, owns the patient's data |
 | [T1DMKDE](https://github.com/0xdeadf1sh/T1DMKDE) | A KDE Plasma wallpaper and panel widget showing what the phone pushes over the link |
 
 Polyphemus was formerly named T1DMDROID.

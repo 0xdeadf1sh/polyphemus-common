@@ -277,7 +277,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   over cached tiles or a plain backdrop and requests nothing. Nothing of the
   patient's is sent, but the request discloses which tiles are being looked at,
   and a review of a recorded route is what that is a function of.
-- **The analysis server** (Outis, repository `outis`, the app's private backend) — only while Encrypted analysis (`privacy.analyze`,
+- **The analysis server** (repository `polyphemus-backend`, the app's private backend) — only while Encrypted analysis (`privacy.analyze`,
   off by default) is on, Offline is off, and a server URL (`analyze.url`, empty
   by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
@@ -290,9 +290,9 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   default) off a result is held in memory only; the server sees request times and sizes, the model addressed, the
   access code and the network address. A plain `http://` URL is refused unless
   that one host was opted in (`analyze.cleartext_host`). The bearer token is
-  sent only to the origin its code was redeemed on. `Polyphemus`'s
+  sent only to the origin its code was redeemed on. `polyphemus-android`'s
   `docs/ANALYZE.md` holds the rest; the wire contract belongs to
-  `outis`, not to `SPEC/`.
+  `polyphemus-backend`, not to `SPEC/`.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
