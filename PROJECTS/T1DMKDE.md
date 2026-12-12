@@ -13,7 +13,7 @@ shown as text, as sent.
 
 ## Seams
 
-- `daemon/` depends on `../Polyphemus/crates/t1dm-link` by path. The crate is
+- `daemon/` depends on `../polyphemus-android/crates/t1dm-link` by path. The crate is
   identical on Polyphemus's `main` and `private`, so either checkout builds it.
 - The daemon writes `$XDG_STATE_HOME/t1dmkde/snapshot.json`; both packages read
   it every 15 s through Plasma5Support's `executable` engine. No compiled QML

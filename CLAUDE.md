@@ -7,7 +7,7 @@ repository holds the specifications and rules the suite shares. The software
 lives in sibling checkouts, one directory up:
 
 ```
-../T1DMSIM      ../T1DMAI      ../Polyphemus      ../T1DMKDE
+../T1DMSIM      ../T1DMAI      ../polyphemus-android      ../T1DMKDE
 ```
 
 Before doing anything in a project, read, in this order:
@@ -26,7 +26,7 @@ Before doing anything in a project, read, in this order:
 | --- | --- | --- | --- |
 | `../T1DMSIM` | yes | — | `math.md` |
 | `../T1DMAI` | yes | — | `INFERENCE.md` → `SPEC/inference.md` |
-| `../Polyphemus` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `LINK_BLE.md` → `SPEC/link.md` |
+| `../polyphemus-android` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `LINK_BLE.md` → `SPEC/link.md` |
 | `../T1DMKDE` | yes | `kde-apply` | — |
 
 `CGM.md` must **never** be promoted here, in any part: see *What must never enter

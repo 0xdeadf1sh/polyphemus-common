@@ -3,7 +3,7 @@ name: enter-project
 description: >-
   Run this FIRST, before any work on a T1DM sister project. The harness starts in T1DMCOMMON, which
   holds the suite's shared rules but none of its code — the projects are sibling checkouts at
-  ../T1DMSIM, ../T1DMAI, ../Polyphemus and ../T1DMKDE. This skill is the orientation ritual: which
+  ../T1DMSIM, ../T1DMAI, ../polyphemus-android and ../T1DMKDE. This skill is the orientation ritual: which
   files to read before touching a project, in what order, and what each project's local gates are.
   Triggers: any request naming a sister project, "work on the app", "retrain",
   "the simulator", or any task whose files are not in T1DMCOMMON itself.
@@ -17,7 +17,7 @@ discover after a mistake.
 
 ## 1. Identify the project and confirm the path
 
-Map the request to exactly one of `../T1DMSIM`, `../T1DMAI`, `../Polyphemus`,
+Map the request to exactly one of `../T1DMSIM`, `../T1DMAI`, `../polyphemus-android`,
 `../T1DMKDE`. A
 request spanning two is a cross-repository change: read
 `shared-contract-change` as well, and still write to only one.
@@ -54,7 +54,7 @@ Current at the time of writing — verify against the project:
   on the dose calculator) and `cargo test -p t1dm-core` (bit-for-bit core
   vectors); no CI fires. Its `CLAUDE.md` adds a standing rule: build **both**
   branches, and install the release build on the phone when one is attached.
-- **`T1DMKDE`** — builds against `../Polyphemus/crates/t1dm-link`; after any QML
+- **`T1DMKDE`** — builds against `../polyphemus-android/crates/t1dm-link`; after any QML
   change, the offscreen render check in its `CLAUDE.md`. Never commit a snapshot
   or a render made from real data.
 
