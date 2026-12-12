@@ -1,9 +1,10 @@
 # T1DMSIM — working knowledge
 
-Seed-driven generator of synthetic Type 1 Diabetes glucose traces. Unlike the
-UVA/Padova family it models patient *behaviour* as the primary driver —
-carbohydrate intake, insulin action and insulin sensitivity are generated as
-factor curves, and blood glucose emerges from their interaction. Python. MIT.
+Seed-driven generator of synthetic Type 1 Diabetes glucose traces. It models
+patient *behaviour* — carbohydrate intake, insulin action and insulin sensitivity
+— as factor curves, and runs them through the UVA/Padova model to produce blood
+glucose. The simulator is deterministic: repeated runs are bitwise equal. Python.
+MIT.
 
 Passive tooling. It produces the corpus `T1DMAI` pretrains on, builds the blosc2
 cache, and emits the normalization statistics that pipeline consumes.
@@ -18,22 +19,6 @@ by the repository's own files reaches the contract.
 Patients here never exercise: no constant, patient field, event channel, step key
 or normalized channel for it. `../SPEC/invariants.md` §3 and §5 keep the unit and
 the curve for `Polyphemus` alone.
-
-## Reading the comparison artefacts
-
-The simulator is deterministic — repeated runs are bitwise equal — so a committed
-artefact that will not reproduce from a clean checkout is environmental, not a
-code regression. The discriminator: only the simulator column drifts while the
-real cohorts stay bit-identical, and the cache metadata records a source path on
-another machine.
-
-Magnitudes differ by artefact. The primary comparison barely moves and prose
-claims survive at their stated precision; the cross-simulator comparison moves
-qualitatively — a mean-BG gap collapsed by an order of magnitude — because both
-engines replay the same event stream and shift together.
-
-Speed figures are machine-dependent, and a ratio can improve because the
-*baseline* got slower.
 
 ## The dosing policy
 
