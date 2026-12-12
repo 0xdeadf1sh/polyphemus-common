@@ -135,7 +135,7 @@ descriptor names.
 
 ## 3. Architecture
 
-The model class `Polyphemus` takes **no constructor arguments**; it reads every dimension from
+The model class `T1DMAI` takes **no constructor arguments**; it reads every dimension from
 `config.py` module globals at construction. To rebuild the graph, set those
 globals from the checkpoint and instantiate.
 
@@ -811,7 +811,7 @@ recipes; `predict_what_if` is `predict` with `overrides`.
 
 ```python
 import numpy as np, torch
-from model import Polyphemus
+from model import T1DMAI
 from inference import predict
 from normalization import normalize, CHANNEL_NAMES
 from config import MIN_CONTEXT_PATCHES, PATCH_SIZE, N_INPUT_FEATURES
@@ -819,7 +819,7 @@ from config import MIN_CONTEXT_PATCHES, PATCH_SIZE, N_INPUT_FEATURES
 # 1. Load a checkpoint and its embedded stats.
 ckpt   = torch.load("polyphemus_best.pt", map_location="cpu", weights_only=False)
 stats  = ckpt["normalization_stats"]
-model  = Polyphemus()                               # dims read from config.py
+model  = T1DMAI()                                   # dims read from config.py
 sd, ema = ckpt["model_state_dict"], ckpt.get("model_ema_state_dict")
 merged = {k: ema.get(k, v) for k, v in sd.items()} if ema else dict(sd)
 model.load_state_dict(merged, strict=False)
