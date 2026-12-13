@@ -353,7 +353,7 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   patient's is sent, but the request discloses which tiles are being looked at,
   and a review of a recorded route is what that is a function of.
 - **The analysis server** (repository `polyphemus-backend`, the app's private backend) — only while Encrypted analysis (`privacy.analyze`,
-  off by default) is on, Offline is off, and a server URL (`analyze.url`, empty
+  on by default) is on, Offline is off, and a server URL (`analyze.url`, empty
   by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
   (features, capture date, image type and the answers entered); setup sends the
