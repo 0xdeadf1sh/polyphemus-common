@@ -64,18 +64,15 @@ download, but lists, selects and runs no model. Any other model arrives by zip i
 `adb push` of its `.pte` and `descriptor.json` into the app's external-files
 `models/` directory.
 
-**Only a horizon-tied, √-grown fan decodes.** `parse_descriptor` refuses a
-descriptor without `constants.SPREAD_TIE_BETA` or with any `constants.SPREAD_GROWTH`
-but `"sqrt-origin-distance"`, and a head block whose `decoder` is not
-`"learned-step-weights"` (`../SPEC/inference.md` §8.1–8.2). The adapter fit's
-backward holds the `g·(1 + β·|delta|)` scale constant, as training does.
-
-**Deviation: the fan it decodes is not the specification's.** `../SPEC/inference.md`
-§8.1 grows the spreads by the learned `spread_growth` table the head file ships
-last, under `constants.SPREAD_GROWTH = "learned-step-table"`. `spread_growth` in
-`crates/polyphemus-core/src/head.rs` computes `√d / mean √d` instead, `parse_descriptor`
-in `preproc.rs` refuses the new constant, and the head-file reader expects
-`step_weight` last. A model exported by the current `polyphemus-ai` does not load.
+**Only a horizon-tied fan grown by the head's own table decodes.** `parse_descriptor`
+refuses a descriptor without `constants.SPREAD_TIE_BETA` or with any
+`constants.SPREAD_GROWTH` but `"learned-step-table"`, and a head block whose
+`decoder` is not `"learned-step-weights"` (`../SPEC/inference.md` §8.1–8.2).
+`HeadModel::parse` refuses a head file whose `spread_growth` is missing, not
+`(P·S, 6)`, or holds a non-finite or non-positive entry. The fan is decoded by
+`HeadModel::decode`, so it is grown by the table of the head it came from; a model
+with no usable head file decodes no fan. The adapter fit's backward holds the
+`g·(1 + β·|delta|)` scale constant, as training does.
 
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
