@@ -152,6 +152,7 @@ globals from the checkpoint and instantiate.
 | `N_INPUT_FEATURES` | 4 (fixed) | — | `PATCH_DIM / PATCH_SIZE` |
 | `PATCH_DIM` | `PATCH_SIZE·N_INPUT_FEATURES` = 24 | derive | `patch_embed.weight` cols |
 | `PREDICTION_PATCHES` | horizon patches | `prediction_patches` | — |
+| `LOOKAHEAD_PATCHES` | masked patches past the horizon, never scored | `lookahead_patches` | `step_weight` cols `− PREDICTION_PATCHES − 1` |
 | `MIN/MAX_CONTEXT_PATCHES` | 168 / 336 | `min/max_context_patches` | — |
 | `BG_HEAD_HIDDEN` | head MLP width | — | `bg_head.0.weight` rows |
 | `N_SPREADS` | 3 | — | `bg_head.4.weight` rows `= 1 + 2·N_SPREADS` |
@@ -165,8 +166,9 @@ The graph emits `hidden` `(B, T, D_MODEL)`, the final-normed hidden state of eve
 patch, and the export writes `bg_head`'s weights, then `step_weight`, then the
 `spread_growth` table of §8.1, beside the
 artifact as the flat fp32 file `head.file` names. A consumer takes the last
-`PREDICTION_PATCHES + 1` rows of `hidden` — the last context patch, then the
-horizon — as the nodes of [§8.2](#82-the-step-states), applies `step_weight` and
+`PREDICTION_PATCHES + LOOKAHEAD_PATCHES + 1` rows of `hidden` — the last context
+patch, the horizon, then the lookahead — as the nodes of
+[§8.2](#82-the-step-states), applies `step_weight` and
 runs the head file's MLP on each step state to reproduce `head_raw`. An adapter may
 act on the node states, ahead of `step_weight`; with no adapter the two paths
 agree, which is what a consumer checks at load. The `head` block carries the tensor
@@ -177,7 +179,7 @@ rather than assuming this one. A sidecar without the `head` block
 decodes `head_raw` alone and needs no decoder name.
 
 `geometry.MAX_CONTEXT_PATCHES` is what the artifact accepts
-(`T − PREDICTION_PATCHES`), which a shorter export lowers;
+(`T − PREDICTION_PATCHES − LOOKAHEAD_PATCHES`), which a shorter export lowers;
 `ARCH_MAX_CONTEXT_PATCHES` is the architecture's own ceiling.
 
 ### 3.2 Block structure (pre-norm, 2 residual writes per block)
@@ -193,8 +195,8 @@ head_raw = bg_head(H)                         # (B, P, PATCH_SIZE, 7)
 q_tau, median = assemble_quantiles(head_raw, anchor_bg)   # §8
 ```
 
-- `step_states` reads the window's last `PREDICTION_PATCHES + 1` patches: the
-  horizon is always the trailing slice (§4).
+- `step_states` reads the window's last `PREDICTION_PATCHES + LOOKAHEAD_PATCHES + 1`
+  patches: the masked block is always the trailing slice (§4).
 - **RMSNorm** (no mean subtraction, no bias): `x / sqrt(mean(x², dim=-1) + eps) *
   weight`, `eps = 1e-6`, learned per-channel `weight` (init 1).
 
@@ -274,15 +276,18 @@ The mask goes to attention as bool (§3.3); nothing additive is materialized, an
 nothing is memoized — the gaps vary per sample and no cheap key identifies the
 masked set.
 
-The masked set is the **horizon** — the window's last `P = PREDICTION_PATCHES`
-patches, always — plus any context **gap** (§7.3). The horizon patches are decoded
+The masked set is the **trailing block** — the window's last `P + L` patches,
+always: the **horizon** of `P = PREDICTION_PATCHES` patches the head forecasts,
+then the **lookahead** of `L = LOOKAHEAD_PATCHES` patches it never scores — plus
+any context **gap** (§7.3). The lookahead exists so that the last horizon patch has
+real trunk states on both sides for §8.2's spline. The masked patches are decoded
 **jointly** in one forward pass, with no causal triangulation among them, and
 future leak is prevented solely by the blocked visible→masked direction. A gap is
 blocked from visible rows the same way and has no head row. The model accepts any `n_ctx` in
 `[MIN_CONTEXT_PATCHES, MAX_CONTEXT_PATCHES]` = `[48, 336]` patches (24–168 h).
 
-`create_attention_mask(n_ctx, P)` builds the gap-free case: `n_ctx` visible
-patches, then the horizon, as a `(T, T)` mask.
+`create_attention_mask(n_ctx, P + L)` builds the gap-free case: `n_ctx` visible
+patches, then the trailing block, as a `(T, T)` mask.
 
 ---
 
@@ -311,7 +316,7 @@ from there — the BG input transform, the masked-patch anchors, and decoding
 
 A checkpoint re-anchored to a different physical BG range ships different
 constants, and decoding one against the other fails silently: the output stays
-finite and plausible while being wrong by tens of mg/dL. `arch_version = risk-v7`
+finite and plausible while being wrong by tens of mg/dL. `risk-v5` onward
 is anchored on `[40, 400]` — `f(40) = −√10`, `f(400) = +√10` — while its clamp
 `[BG_CLAMP_MIN, BG_CLAMP_MAX]` runs lower at the floor; the anchors are not the
 clamp, and the acting pair is whatever the descriptor carries.
@@ -525,13 +530,15 @@ A masked patch withholds its BG and announces that it did:
   itself. Overwrite these slots with **announced** future doses (normalized) to
   condition the forecast; never write into them anything the patient did not
   announce.
-- **Under `masked_channel_policy: blind`** every dose feat of every **horizon**
-  patch is `normalize(0)`, and nothing is announced. A gap keeps its logged doses
+- **The lookahead follows the horizon** in every rule here: BG withheld, bit set,
+  doses announced or blinded exactly as the horizon's are.
+- **Under `masked_channel_policy: blind`** every dose feat of every **horizon** and
+  lookahead patch is `normalize(0)`, and nothing is announced. A gap keeps its logged doses
   under both policies: they are past, not announced. The model was trained never
   to read a dose in a horizon patch, so a future dose reaches a forecast only once
   it lies in context: within one forward, every candidate dose draws the same fan.
 
-The `P = PREDICTION_PATCHES` horizon patches carry no observed BG, so all of them
+The `P + L` horizon and lookahead patches carry no observed BG, so all of them
 are masked. A context patch with no CGM reading is a **gap**, masked the same way.
 The last context patch is never a gap: it carries the anchor (§7.4).
 
@@ -566,8 +573,8 @@ anchor `f(anchor_bg)` internally.
 - `return_time=True` additionally returns the diagnostic hour-of-day probe logits,
   one row per horizon patch; they never affect `q_tau`/`median`.
 
-Row `p` of every output is horizon patch `p`, the window's last `P` patches in
-order.
+Row `p` of every output is horizon patch `p`, window patch `T − P − L + p`: the
+first `P` patches of the trailing block, in order. The lookahead has no output row.
 
 `QUANTILE_LEVELS = (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)`, median column
 index `3`.
@@ -579,7 +586,7 @@ spreads (nearest→far, .75/.9/.95); columns 4..6 = the τ<.5 spreads (nearest�
 .25/.1/.05).
 
 The median is pointwise per `(patch, step)`. The spreads are tied to the horizon:
-each level's spread is its mean over all `P·S` steps, shaped per step by a learned
+each level's spread is its mean over all `P·S` steps, shaped per step by a
 growth table `g` and scaled by the median's own excursion from the anchor.
 
 **Growth.** `g` is `(P·S) × 6`: rows in horizon order, row `p·S + s` for step `s`
@@ -644,21 +651,22 @@ and every non-rolling caller is bit-unaffected.
 ### 8.2 The step states
 
 The head runs on one `D_MODEL` state per 5-minute step, mapped from the trunk's
-patch states by a learned matrix. `step_states(x, step_weight)` returns
+patch states by a fixed matrix. `step_states(x, step_weight)` returns
 `(B, P, S, D_MODEL)` from the final-normed `x` `(B, T, D_MODEL)`.
 
-**Nodes.** The `P + 1` nodes are the last context patch (node `0`), then the `P`
-horizon patches (nodes `1..P`) in order: `N = x[:, T−P−1:]`.
+**Nodes.** The `P + L + 1` nodes are the last context patch (node `0`), the `P`
+horizon patches (nodes `1..P`), then the `L` lookahead patches (nodes
+`P+1..P+L`), in order: `N = x[:, T−P−L−1:]`.
 
-**The map.** `step_weight` is a free `(P·S) × (P+1)` parameter — rows in
-patch-major step order (`row = (i−1)·S + j` for step `j` of horizon patch `i`),
-columns the nodes ascending — and the step states are `H = step_weight · N`. It is
-trained, stored in the checkpoint and shipped in the head file (§3.1). Nothing
-recomputes it.
+**The map.** `step_weight` is a `(P·S) × (P+L+1)` matrix — rows in patch-major
+step order (`row = (i−1)·S + j` for step `j` of horizon patch `i`), columns the
+nodes ascending — and the step states are `H = step_weight · N`. It is stored in
+the checkpoint as a buffer, never trained, and shipped in the head file (§3.1); a
+consumer multiplies by it and recomputes nothing.
 
-**Initialization.** Training starts `step_weight` at the uniform cubic B-spline
-over the nodes. Every node sits at its patch centre. Step `j` (`0..S-1`) of horizon
-patch `i` (`1..P`) sits at
+**The spline.** `step_weight` is the uniform cubic B-spline over the nodes. Every
+node sits at its patch centre. Step `j` (`0..S-1`) of horizon patch `i` (`1..P`)
+sits at
 
 ```
 c = i + (j − (S−1)/2) / S          # node units; S = PATCH_SIZE
@@ -668,12 +676,12 @@ and, with `k = floor(c)` and `u = c − k`,
 
 ```
 w(u) = ( (1−u)³/6, (3u³ − 6u² + 4)/6, (−3u³ + 3u² + 3u + 1)/6, u³/6 )
-h(c) = Σ_{o = −1..2}  w_o(u) · N[ clamp(k + o, 0, P) ]
+h(c) = Σ_{o = −1..2}  w_o(u) · N[ clamp(k + o, 0, P + L) ]
 ```
 
-The clamp at `P` repeats the last horizon node. The initial rows sum to 1; training
-does not hold them there. `utils.step_weight_departure` reports how far a trained
-matrix has moved from the initial one.
+Every row sums to 1. The last horizon step reads up to node `P + 2`, so at
+`L = 2` no horizon step reaches the clamp at `P + L`; at `L = 1` steps 3–5 of
+patch `P` read node `P + 1` in its place, at weight `u³/6 ≤ 0.013`.
 
 ### 8.3 Decoding to mg/dL
 
@@ -771,9 +779,9 @@ median.
 2. Clamp BG to `[BG_CLAMP_MIN, BG_CLAMP_MAX]`; floor carb and insulin at 0 (no
    filtering — `normalize` floors the sparse channels through `log1p`).
 3. `normalize` each channel → `context (n_ctx, 6, 4)`, feat 3 written in step 4.
-4. Build `patches (T, 24)`: context reshaped step-major, then `P` horizon patches
-   with BG = 0 and carb/insulin at `normalize(0)` **or** announced. On every
-   horizon patch and every gap zero feat 0 and set feat 3 (§7.3).
+4. Build `patches (T, 24)`: context reshaped step-major, then `P` horizon and `L`
+   lookahead patches with BG = 0 and carb/insulin at `normalize(0)` **or**
+   announced. On every one of them and every gap zero feat 0 and set feat 3 (§7.3).
 5. Build `attn_mask` from the visible/masked labelling (§4).
 6. `anchor_bg`: the last context BG cell in mg/dL (§7.4).
 7. `q_tau, median = model(patches[None], attn_mask, anchor_bg[None])`.
@@ -846,8 +854,9 @@ bands     = out["bands"]        # (P, PATCH_SIZE, 7) mg/dL fan
 ```
 
 To announce future doses, pass
-`overrides={0: carb_norm, 1: insulin_norm}` (each
-`(PREDICTION_PATCHES, PATCH_SIZE)` **normalized**) to `predict`. For horizons past 2 h use
+`overrides={0: carb_norm, 1: insulin_norm}` (each `(n, PATCH_SIZE)` **normalized**,
+`n ≤ PREDICTION_PATCHES + LOOKAHEAD_PATCHES`, from the first horizon patch; patches
+past `n` keep the no-event baseline) to `predict`. For horizons past 2 h use
 `inference.predict_rolling(...)`.
 
 ---
@@ -868,6 +877,7 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 | `CHANNEL_TO_FEAT` | `{0: 1, 1: 2}` |
 | patch flatten | step-major: `flat = t·4 + feat` |
 | `PREDICTION_PATCHES` / output steps | `4` / `24` (2 h) at the default horizon |
+| `LOOKAHEAD_PATCHES` | **descriptor-carried** (`geometry`); `2` by default (§4, §8.2) |
 | `MIN / MAX_CONTEXT_PATCHES` | `48 / 336` (24–168 h) |
 | `QUANTILE_LEVELS` | `(.05, .1, .25, .5, .75, .9, .95)`; median idx `3` |
 | `N_SPREADS` / `N_QUANTILES` | `3` / `7` |
@@ -875,7 +885,7 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 | `SPREAD_TIE_BETA` | **descriptor-carried** (`constants`), from the checkpoint's `spread_tie_beta` buffer (§8.1) |
 | `SPREAD_GROWTH` | `"learned-step-table"`, **descriptor-carried** (`constants`); required (§8.1) |
 | `spread_growth` | **checkpoint-carried**, shipped in the head file as the `(P·S) × 6` table (§8.1) |
-| `step_weight` | **checkpoint-carried**, shipped in the head file (§8.2) |
+| `step_weight` | **checkpoint-carried** buffer, the fixed `(P·S) × (P+L+1)` spline, shipped in the head file (§8.2) |
 | `ROPE_BASE` | `1000` |
 | RMSNorm `eps` | `1e-6` |
 | normalize `std` floor | `1e-8` |

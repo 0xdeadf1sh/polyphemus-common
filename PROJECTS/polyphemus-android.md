@@ -74,6 +74,11 @@ refuses a descriptor without `constants.SPREAD_TIE_BETA` or with any
 with no usable head file decodes no fan. The adapter fit's backward holds the
 `g·(1 + β·|delta|)` scale constant, as training does.
 
+**No lookahead yet.** The app ends a window in the `P` horizon patches and takes
+`P + 1` nodes; `../SPEC/inference.md` §4 and §8.2 add `LOOKAHEAD_PATCHES` masked
+patches and nodes after them. It accepts `risk-v7` only, so it refuses every
+`risk-v8` artifact at load rather than misreading one.
+
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
 ExecuTorch AAR registers the XNNPACK CPU delegate and nothing else.

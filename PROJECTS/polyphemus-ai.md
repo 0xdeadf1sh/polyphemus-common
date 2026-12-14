@@ -5,9 +5,9 @@ the ExecuTorch artifact plus the descriptor `polyphemus-android` loads. Python. 
 
 Passive tooling — run by hand when a new model is wanted.
 
-## The risk-v7 architecture
+## The risk-v8 architecture
 
-What `ARCH_VERSION = 'risk-v7'` carries that matters across the suite:
+What `ARCH_VERSION = 'risk-v8'` carries that matters across the suite:
 
 **No input or target smoothing.** The causal Savitzky-Golay smoother was deleted.
 Inputs, the forecast target and the anchor are the raw post-noise simulator
@@ -28,21 +28,23 @@ descriptor's statistics key exactly its `inputs.channels`.
 mean in it; `../SPEC/invariants.md` §3 and §5 keep the unit and the disposal
 curve for `polyphemus-android`'s record alone.
 
-**The model forecasts, and nothing else.** The horizon is the window's last
-`PREDICTION_PATCHES` patches. A `bg_masked` bit announces it, and any context gap,
+**The model forecasts, and nothing else.** The window ends in `PREDICTION_PATCHES`
+horizon patches, then `LOOKAHEAD_PATCHES` (2) lookahead patches the head never
+scores. A `bg_masked` bit announces both, and any context gap,
 rather than leaving either inferable from position; a gap has no head row. The
 anchor is one value per window, the last step of the last context patch.
 `../SPEC/inference.md` holds the feature map, the patch geometry, the forward
 signature and the head's row layout.
 
 **The glucose head decodes a continuous step state.** Its nodes are the last
-context patch and the horizon patches. A learned `step_weight` matrix, started at
+context patch, the horizon and the lookahead patches. A fixed `step_weight` matrix,
 a uniform cubic B-spline over the patch centres, gives every 5-minute step its own
 `D_MODEL` vector, and one shared 3-layer MLP maps that vector to the median delta
 and the six spreads; the median is the anchor plus the delta. The head takes no
 position input. `step_weight` is stored in the checkpoint and shipped in the head
 file. The DILATE shape/time term of the loss is unchanged. `../SPEC/inference.md`
-§8.2 carries the nodes, the map and its initialization.
+§8.2 carries the nodes and the map. The lookahead gives the last horizon patch real
+trunk states past it, so the spline never repeats the last horizon node.
 
 **Configured capacity** — `D_MODEL` 16, `N_LAYERS` 16, `N_HEADS` 1, set through
 `resize_model.py`. Context window `[48, 336]` patches (24–168 h); see
@@ -92,8 +94,9 @@ block carrying the layout, the masked-channel policy and each channel's transfor
 ## Checkpoints and metrics provenance
 
 **Every checkpoint carries `spread_tie_beta` and `spread_growth`**: the β of
-`../SPEC/inference.md` §8.1's horizon-tied spreads, a buffer, and the learned
-`(P+1) × 6` knots its growth table is built from, a parameter. The exporter writes
+`../SPEC/inference.md` §8.1's horizon-tied spreads, and the fixed `(P+1) × 6`
+knots its growth table is built from, set at `√d / mean √d`; both are buffers,
+and training does not move them. The exporter writes
 the normalized `(P·S) × 6` table into the head file. A checkpoint without either,
 or one whose `spread_growth` is the scalar marker of the fixed √-distance growth,
 fails a strict load and the exporter refuses it. `models/t1dm-v0.1.0` has the tie
