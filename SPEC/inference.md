@@ -82,7 +82,7 @@ ckpt = torch.load("polyphemus_best.pt", map_location="cpu", weights_only=False)
 
 | key | contents | needed for inference? |
 |---|---|---|
-| `arch_version` | e.g. `'risk-v7'` | provenance |
+| `arch_version` | e.g. `'risk-v8'` | provenance |
 | `loss_schema` | e.g. `'kendall-pinball-dilate-mse-v7'` | provenance |
 | `step` | training step | provenance |
 | `model_state_dict` | live weights | base weights |
@@ -104,9 +104,10 @@ not a feature switch: nothing in the decode branches on it. A consumer is free t
 reject a version it does not know, but that makes the string a hard gate, and
 every consumer holding such a gate must be re-pointed in the same change that
 moves `polyphemus-ai/config.py`'s `ARCH_VERSION`. An artifact whose version no shipped
-consumer accepts must not be deployed. `polyphemus-android` accepts `risk-v7` only
-(`crates/polyphemus-core/src/preproc.rs:22`, `testdata/reference_descriptor.json:8`,
-the `Inference.kt:74` comment); those three move with `ARCH_VERSION`.
+consumer accepts must not be deployed. `polyphemus-android` accepts `risk-v8` only
+(`ARCH_VERSION` in `crates/polyphemus-core/src/preproc.rs`, the goldens and reference
+descriptors in its `testdata/`, the `archVersion` comment in `Inference.kt`); those
+move with `polyphemus-ai`'s `ARCH_VERSION`.
 
 ### 2.2 Which weights to run
 

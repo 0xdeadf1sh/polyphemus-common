@@ -74,10 +74,12 @@ refuses a descriptor without `constants.SPREAD_TIE_BETA` or with any
 with no usable head file decodes no fan. The adapter fit's backward holds the
 `g·(1 + β·|delta|)` scale constant, as training does.
 
-**No lookahead yet.** The app ends a window in the `P` horizon patches and takes
-`P + 1` nodes; `../SPEC/inference.md` §4 and §8.2 add `LOOKAHEAD_PATCHES` masked
-patches and nodes after them. It accepts `risk-v7` only, so it refuses every
-`risk-v8` artifact at load rather than misreading one.
+**Only `risk-v8` loads, with the lookahead its descriptor names.** `parse_descriptor`
+refuses a descriptor without `geometry.LOOKAHEAD_PATCHES`, one whose
+`MAX_CONTEXT_PATCHES` is not `T − P − L`, and a head block whose `step_weight` is not
+`(P·S, P+L+1)` (`../SPEC/inference.md` §4, §8.2). `build_graph_input` takes announced
+doses over all `P + L` patches and refuses any other length; a calculator roll
+advances by `P` and announces the next `L` patches' doses too.
 
 **There is no GPU or NPU inference.** The NeuroPilot runtime ships through Play
 feature delivery, which a sideload-only build cannot fetch, and the stock
@@ -103,10 +105,9 @@ record and its panels, and none of it reaches a forecast.
 **An events model reads logged rows.** `curve.rs` `point_dose` turns a stored
 row into its onset descriptors and `event_channels` lays them on the grid, pinned
 by `testdata/pipeline_golden_events.json` to the converter that built the
-training corpus. That fixture and `reference_descriptor_events.json` come from a
-`risk-v5` events export with only the contract keys moved to `risk-v7`; no
-`risk-v7` events checkpoint exists to regenerate them, so only their dose
-channels and gap-free forecast input are checked. The basal schedule produces no event. A blind model
+training corpus. That fixture, `pipeline_golden.json` and both reference descriptors
+come from `polyphemus-ai`'s exporters run on **untrained** `risk-v8` weights: they pin
+the arithmetic, and their fans mean nothing. The basal schedule produces no event. A blind model
 (`masked_channel_policy: blind`) is given no announced dose: the dose advisor
 refuses, the sensitivity probe withholds, and an adapter fit has no
 counterfactual and so no verdict.
