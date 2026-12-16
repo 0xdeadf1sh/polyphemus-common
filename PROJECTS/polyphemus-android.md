@@ -377,11 +377,17 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   details belong to `polyphemus-backend`, not to `SPEC/`.
 - **Remote llama.cpp servers** — only while Remote models (`privacy.agent_remote`,
   off by default) is on and Offline is off. The user adds servers in Models →
-  Foundation; the `:agent` module contacts one on Connect or on saving it, never
-  because a screen opened, and asks only for its model list and running context.
-  Nothing of the patient's is sent. A plain `http://` URL is refused unless that
-  one host was opted in, and a redirect is not followed. The API key is
-  Keystore-wrapped and is deleted when the URL moves to another origin.
+  Foundation; Connect or saving one asks only for its model list and running
+  context. **The workspace, opened by tapping the eye, sends the selected server
+  parts of the record in readable form**: a briefing on opening an empty
+  workspace, what the user types, says or photographs, and whatever its tools
+  return. Each server has a switch per data group, photos and photo reports off
+  by default. What was exchanged with one server, notes included, is never sent
+  to another, nor to the same one after a group it relied on is switched off.
+  Turning Remote models off or Offline on ends a reply under way. A plain
+  `http://` URL is refused unless that one host was opted in, and a redirect is
+  not followed. The API key is Keystore-wrapped and is deleted when the URL
+  moves to another origin.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
@@ -390,6 +396,24 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   is set; a phone-to-phone transfer is exempt from that second switch.
   Keystore-wrapped secrets and the external files are never copied. Offline does
   not gate it.
+
+## The agent workspace
+
+`:agent`, `:feature:workspace` and `app/agent/`. It binds nothing but `Polyphemus`:
+
+- The model's SQL and Starlark run over a copy of the permitted tables in an
+  isolated process (`:sandbox`, crate `polyphemus-sandbox`) with no file, network or
+  database access and bounded time and memory.
+- The model writes nothing to the record. A meal or measurement is a form the
+  user saves; insulin has no form.
+- The bolus calculator runs under its own rails and its result is drawn on a card
+  by the app. The model is told that a result exists, never the amount, and the
+  calculator's own screen does not show that run.
+- `DoseGuard` cuts any sentence of the model's naming an insulin amount, unless
+  it speaks of the past and an insulin lookup in the same turn returned an amount
+  the record holds. It matches wording in English, German, French and Turkish.
+- Workspaces are stored in `noBackupFilesDir` under their own Keystore-wrapped
+  key and go with *Erase all data*.
 
 ## The measurement store
 
