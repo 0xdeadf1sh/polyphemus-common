@@ -380,11 +380,12 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   details belong to `polyphemus-backend`, not to `SPEC/`.
 - **Remote llama.cpp servers** — only while Remote models (`privacy.agent_remote`,
   off by default) is on and Offline is off. The user adds servers in Models →
-  Foundation; Connect or saving one asks only for its model list and running
-  context. **The workspace, opened by tapping the eye, sends the selected server
-  parts of the record in readable form**: a briefing on opening an empty
-  workspace, what the user types, says or photographs, and whatever its tools
-  return. Each server has a switch per data group, photos and photo reports off
+  Foundation; Connect, saving one and opening the workspace ask only for its
+  model list and running context. **A question in the workspace, opened by
+  tapping the eye, sends the selected server parts of the record in readable
+  form**: what the user types, says or photographs, the model's notes with the
+  first question, the app's predicted low if glucose is allowed, and whatever its
+  tools return. Each server has a switch per data group, photos and photo reports off
   by default. What was exchanged with one server, notes included, is never sent
   to another, nor to the same one after a group it relied on is switched off.
   Turning Remote models off or Offline on ends a reply under way. A plain
@@ -415,6 +416,10 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
 - `DoseGuard` cuts any sentence of the model's naming an insulin amount, unless
   it speaks of the past and an insulin lookup in the same turn returned an amount
   the record holds. It matches wording in English, German, French and Turkish.
+- The eye opens the workspace only with a model chosen, Remote models on and
+  Offline off; otherwise a dialog names what is missing.
+- A low shown by the header is repeated above the conversation, by the app and
+  not by the model.
 - Workspaces are stored in `noBackupFilesDir` under their own Keystore-wrapped
   key and go with *Erase all data*.
 
