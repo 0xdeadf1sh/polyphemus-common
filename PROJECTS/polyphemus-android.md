@@ -388,6 +388,9 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   tools return. Each server has a switch per data group, photos and photo reports off
   by default. What was exchanged with one server, notes included, is never sent
   to another, nor to the same one after a group it relied on is switched off.
+  After each reply the same conversation is sent to the same server once more to
+  predict the next question, unless Predict my next question
+  (`privacy.agent_guess`, on by default) is off.
   Turning Remote models off or Offline on ends a reply under way. A plain
   `http://` URL is refused unless that one host was opted in, and a redirect is
   not followed. The API key is Keystore-wrapped and is deleted when the URL
@@ -422,6 +425,20 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   not by the model.
 - Workspaces are stored in `noBackupFilesDir` under their own Keystore-wrapped
   key and go with *Erase all data*.
+- The model's notes can be read, reworded and deleted from the workspace menu. A
+  conversation that was already given a note keeps it.
+- A chart, diagram or report is Vega-Lite, Mermaid or Markdown written by the
+  model; the app runs its queries and fills in the data. `DrawEngine` draws it in
+  a hidden web view with no network, files or bridge to the app, evaluates
+  expressions with Vega's interpreter instead of `eval`, and shows the result as
+  markup with scripts off. Every web view handles the death of its renderer,
+  which would otherwise end the app and the monitor with it.
+- A drawing whose text names an insulin amount is refused, and a column named
+  for insulin must be read from the `insulin` table.
+- A drawing leaves the phone only through Android's print dialog, opened by the
+  user.
+- The libraries are not in the repository: `:feature:workspace:drawLibraries`
+  downloads them from npm, pinned by SHA-512, and keeps them in the Gradle home.
 
 ## The measurement store
 
