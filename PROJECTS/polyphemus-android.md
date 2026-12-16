@@ -433,6 +433,10 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   exercise is logged (`Quote`); a later run that gives no dose voids it. The
   amount is then blanked in replies already shown. A saved reply never holds it.
   The server's copy of the conversation and the stats page keep it.
+- A reply is shown as its steps in order (`Step`): what the model thought, said
+  and called, with how long each took. Thoughts and times are stored with the
+  workspace and never sent back to a server. `DoseGuard` filters a thought too,
+  and cuts even a current calculation from it.
 - `day_replay`, `estimate` and `compare_meals` are worked out by the app
   (`Reviews`), drawn by it and told to the model as finished figures. None names
   a dose to take. `day_replay` needs the glucose group; the other two need
