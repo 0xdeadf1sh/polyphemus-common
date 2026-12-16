@@ -439,8 +439,8 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   and cuts even a current calculation from it.
 - `day_replay`, `estimate` and `compare_meals` are worked out by the app
   (`Reviews`), drawn by it and told to the model as finished figures. None names
-  a dose to take. `day_replay` needs the glucose group; the other two need
-  glucose, meals, insulin and diabetes mode.
+  a dose to take. All three need diabetic mode and the glucose group;
+  `estimate` and `compare_meals` also need meals and insulin.
 - `day_replay` with a time runs the selected model at that instant on the readings
   and entries the phone held then. It shares the backtest's one-at-a-time slot.
 - `estimate` gives drift on basal alone per quarter of the day, from hours at
@@ -449,8 +449,29 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   The sensitivity probe's figure is shown beside the record's.
 - The eye opens the workspace only with a model chosen, Remote models on and
   Offline off; otherwise a dialog names what is missing.
-- A low shown by the header is repeated above the conversation, by the app and
-  not by the model.
+- A low is shown by the header alone; the model is told of it with the question.
+- In general mode the agent has no glucose, insulin, basal, statistics, forecast
+  model or sensor table, no tool that needs one, and no setting that names a
+  threshold (`DataGroup.DIABETIC`). The prompt names the mode. Switching to
+  general mode ends what the model may see of the conversation so far, and it no
+  longer reads notes it took in diabetic mode.
+- The model may rename the workspace. It is told when the name is one the app
+  made up, and is never sent the name itself.
+- `self_check` gives the model its own state: model, speed, context, limits,
+  sampling, tools and mode. It can change none of it. The server's name, which
+  the user typed, is left out.
+- A line starting with a slash is a command (`Command`) and is never sent as it
+  stands. `/compact`, `/retry` and `/report` reach the server; the others run on
+  the phone, and the server sees neither them nor their cards. A note given with
+  `/note` goes with a later question like any other.
+- `/compact` sends the conversation to the same server once more for a summary,
+  which then replaces it in the context. The screen keeps the original, and an
+  edit further up brings the messages back. The summary holds no dose.
+- Editing a question deletes everything after it except saved replies.
+- A copied reply has its calculated doses blanked and is marked sensitive on the
+  clipboard.
+- Settings → Agent switches tools off by group and sets the limits a new
+  workspace starts with; `agent.prefs` is not exported.
 - Workspaces are stored in `noBackupFilesDir` under their own Keystore-wrapped
   key and go with *Erase all data*.
 - The model's notes can be read, reworded and deleted from the workspace menu. A
