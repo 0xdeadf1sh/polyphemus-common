@@ -266,12 +266,14 @@ descriptor's `conformal.enabled` flag is read by nothing.
 **How an adapter is fitted.** Windows are replayed through the graph to recover
 `hidden` (never stored: it goes stale with the artifact) and paired with the BG
 that followed; a horizon gap drops the window, a context gap is masked as the cycle
-masks it. The loss is read on the assembled fan, under one of three objectives:
+masks it. A horizon may hold meals and boluses unless the fit switches them off. The
+fit dialog sets the window count, spacing, context, held-out share, rank, scale,
+epochs, learning rate, weight decay, distillation weight and sites. The loss is read on the assembled fan, under one of three objectives:
 **RMSE** (median squared error through 120 min plus the other six levels' pinball
 loss, each over its frozen training mean; a model shorter than 120 min is refused),
 **DTS A** (the same with the DTS grid's `|risk|`), or **Dose response** (pinball
 over the seven levels in risk space). The gradient is analytic, gated by a
-finite-difference test. The newest quarter of windows is held out and scored each
+finite-difference test. The newest share of windows is held out and scored each
 epoch on the objective's metric; the best epoch is returned, the frozen head
 included, with before and after stored on the adapter's row. Under Dose response
 an epoch is returnable only if the counterfactual guard passes it, unless the guard
@@ -281,8 +283,9 @@ cannot pass the frozen head either.
 unit of rapid insulin added to the horizon as the preset's action curve (an events
 model takes it as one bolus at the horizon's first step, merged with any bolus
 there). The distillation term pins the adapted median's difference to the frozen
-model's, in risk space. At attach the same response is measured on held-out
-windows: the ratio in risk space, the mg/dL-per-unit pair beside it gating the
+model's, in risk space; its weight is the fit's *Insulin protection*, 0 disabling it.
+The guard runs whatever that weight is. At attach the same response is measured on
+up to 512 held-out windows: the ratio in risk space, the mg/dL-per-unit pair beside it gating the
 "nothing to preserve" floor. The verdict is Pass, Blocked or Inconclusive, stored
 with its inputs; `LabController.attach` refuses Blocked, Inconclusive and
 unmeasured, which is what an imported or restored adapter is. A re-fit makes a new
