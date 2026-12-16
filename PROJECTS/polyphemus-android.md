@@ -383,8 +383,7 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   Foundation; Connect, saving one and opening the workspace ask only for its
   model list and running context. **A question in the workspace, opened by
   tapping the eye, sends the selected server parts of the record in readable
-  form**: what the user types, says or photographs, the model's notes with the
-  first question, the app's predicted low if glucose is allowed, and whatever its
+  form**: what the user types, says or photographs, the model's notes, the app's predicted low if glucose is allowed, and whatever its
   tools return. Each server has a switch per data group, all on by default:
   photos, photo reports, GPS exercise routes and app settings included. A group
   added by a later version starts on for a stored server too. Keys, tokens, sensor
@@ -418,6 +417,12 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   sensor is named by its counter, a linked device by its place in the list, and
   settings pass the configuration export's allowlist. Signal rows carry glucose
   only while the glucose group is on.
+- The record is copied anew for every question, and stays as it is while one is
+  answered. Glucose and steps before yesterday are read again only when that
+  stretch has changed (`RecordCopy`), and the sandbox is sent only rows it does not
+  hold. Nothing of the copy is kept once the workspace is left.
+- A question that follows a lookup tells the model that earlier results may be
+  old. A note added or reworded meanwhile goes with the next question.
 - The model writes nothing to the record. A meal or measurement is a form the
   user saves; insulin has no form.
 - The bolus calculator runs under its own rails and its result is drawn on a card
