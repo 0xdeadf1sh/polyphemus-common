@@ -338,8 +338,8 @@ vectors.
 
 ## Outbound destinations
 
-Four, and none is a contract. Settings → Privacy lists them, each with its
-switch; **Offline** (`privacy.offline`) stops the first three at once.
+Five, and none is a contract. Settings → Privacy lists them, each with its
+switch; **Offline** (`privacy.offline`) stops the first four at once.
 
 - **The Nightscout bridge** — one way, and only BG, carbohydrate and bolus, to a
   host speaking the Nightscout `/api/v1` subset. It sends whenever the user has
@@ -375,6 +375,13 @@ switch; **Offline** (`privacy.offline`) stops the first three at once.
   sent only to the origin its code was redeemed on. `polyphemus-android`'s
   `docs/ANALYZE.md` is the public summary; the wire contract and the pipeline
   details belong to `polyphemus-backend`, not to `SPEC/`.
+- **Remote llama.cpp servers** — only while Remote models (`privacy.agent_remote`,
+  off by default) is on and Offline is off. The user adds servers in Models →
+  Foundation; the `:agent` module contacts one on Connect or on saving it, never
+  because a screen opened, and asks only for its model list and running context.
+  Nothing of the patient's is sent. A plain `http://` URL is refused unless that
+  one host was opted in, and a redirect is not followed. The API key is
+  Keystore-wrapped and is deleted when the URL moves to another origin.
 - **Android system backup and device transfer** — only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
