@@ -385,8 +385,11 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   tapping the eye, sends the selected server parts of the record in readable
   form**: what the user types, says or photographs, the model's notes with the
   first question, the app's predicted low if glucose is allowed, and whatever its
-  tools return. Each server has a switch per data group, photos and photo reports off
-  by default. What was exchanged with one server, notes included, is never sent
+  tools return. Each server has a switch per data group, all on by default:
+  photos, photo reports, GPS exercise routes and app settings included. A group
+  added by a later version starts on for a stored server too. Keys, tokens, sensor
+  names and serials, Bluetooth addresses and the names of linked devices are in no
+  group. What was exchanged with one server, notes included, is never sent
   to another, nor to the same one after a group it relied on is switched off.
   After each reply the same conversation is sent to the same server once more to
   predict the next question, unless Predict my next question
@@ -411,14 +414,35 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
 - The model's SQL and Starlark run over a copy of the permitted tables in an
   isolated process (`:sandbox`, crate `polyphemus-sandbox`) with no file, network or
   database access and bounded time and memory.
+- `RecordCopy` copies the record and `PanelCopy` what the other panels show. A
+  sensor is named by its counter, a linked device by its place in the list, and
+  settings pass the configuration export's allowlist. Signal rows carry glucose
+  only while the glucose group is on.
 - The model writes nothing to the record. A meal or measurement is a form the
   user saves; insulin has no form.
 - The bolus calculator runs under its own rails and its result is drawn on a card
-  by the app. The model is told that a result exists, never the amount, and the
+  by the app. **The amount goes to the server**, with the warnings that name no
+  other amount; a refusal's reason and a rescue's carbs stay on the card. The
   calculator's own screen does not show that run.
-- `DoseGuard` cuts any sentence of the model's naming an insulin amount, unless
-  it speaks of the past and an insulin lookup in the same turn returned an amount
-  the record holds. It matches wording in English, German, French and Turkish.
+- `DoseGuard` cuts any sentence of the model's naming an insulin amount, with two
+  exceptions: it speaks of the past and a lookup in the same turn returned an
+  amount the record holds, or it repeats the newest calculation exactly, for the
+  same carbs and not as a further dose. It matches wording in English, German,
+  French and Turkish.
+- A calculated dose may be repeated for five minutes and until insulin, a meal or
+  exercise is logged (`Quote`); a later run that gives no dose voids it. The
+  amount is then blanked in replies already shown. A saved reply never holds it.
+  The server's copy of the conversation and the stats page keep it.
+- `day_replay`, `estimate` and `compare_meals` are worked out by the app
+  (`Reviews`), drawn by it and told to the model as finished figures. None names
+  a dose to take. `day_replay` needs the glucose group; the other two need
+  glucose, meals, insulin and diabetes mode.
+- `day_replay` with a time runs the selected model at that instant on the readings
+  and entries the phone held then. It shares the backtest's one-at-a-time slot.
+- `estimate` gives drift on basal alone per quarter of the day, from hours at
+  least 4 h after a meal, bolus or exercise and 2 h after a low, and sensitivity
+  from corrections that stood alone for 4 h. Each needs three days or corrections.
+  The sensitivity probe's figure is shown beside the record's.
 - The eye opens the workspace only with a model chosen, Remote models on and
   Offline off; otherwise a dialog names what is missing.
 - A low shown by the header is repeated above the conversation, by the app and
@@ -434,7 +458,7 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   markup with scripts off. Every web view handles the death of its renderer,
   which would otherwise end the app and the monitor with it.
 - A drawing whose text names an insulin amount is refused, and a column named
-  for insulin must be read from the `insulin` table.
+  for insulin must be read from the `insulin`, `basal_schedule` or `on_board` table.
 - A drawing leaves the phone only through Android's print dialog, opened by the
   user.
 - The libraries are not in the repository: `:feature:workspace:drawLibraries`
