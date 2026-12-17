@@ -233,7 +233,10 @@ core (`zoo.rs`), pinned to `polyphemus-ai`'s `zoo.golden` vectors.
 
 **Compare** builds one backtest plan sized to the longest context of every installed
 model, runs the models on it one after another, and scores each only on the origins
-all of them forecast, so the ranking is on shared windows.
+all of them forecast, so the ranking is on shared windows. The scores of the last
+run are stored (`agent.scores`, on this phone only) for the agent. A model's scores are
+dropped when its file, adapter or band offsets change, and all of them are void while
+the low or high alarm or the BG filter differs from the run's.
 
 **A descriptor without a `kovatchev` block is refused, not defaulted.** Its
 physical bounds are what the rail-pinned degeneracy check tests against; given the
@@ -452,6 +455,23 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   least 4 h after a meal, bolus or exercise and 2 h after a low, and sensitivity
   from corrections that stood alone for 4 h. Each needs three days or corrections.
   The sensitivity probe's figure is shown beside the record's.
+- `rank_models` orders the forecast models for a goal by the stored Compare
+  scores. For lows and highs the highest recall wins among models with a precision
+  of at least 0.5 and at least 20 such readings to judge by. The order is a
+  default: the model sees every score and may choose another model, or several.
+- `forecast` takes up to three named models. They run through the preview path
+  and are told beside the model in use. No choice of the agent's changes the
+  selected model, an alarm or the dose calculator.
+- `photo_models` asks the analysis server for its models, their scores and the
+  analyses left. The tools are fixed in the app; the server's answer is text and
+  never defines a tool. They are offered only with encrypted analysis set up.
+- `analyze_photo` runs a stored photo through the encrypted analysis. It shows a
+  card that waits for a tap, unless Analyze without asking
+  (`AgentPrefs.autoAnalyze`, off by default) is on; then it starts at most two
+  per question. A photo with a report is not sent again, and keys are never made
+  or uploaded by it. **The decrypted result goes to the llama.cpp server in
+  readable form**, so both tools need the photos and photo reports groups.
+- A server with a context of 32768 tokens or more is given longer tool results.
 - The eye opens the workspace only with a model chosen, Remote models on and
   Offline off; otherwise a dialog names what is missing.
 - A low is shown by the header alone; the model is told of it with the question.
