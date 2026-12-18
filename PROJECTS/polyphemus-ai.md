@@ -185,8 +185,12 @@ unrecoverable.
   are gitignored. The zoo models trained on MetaboNet ship on Hugging Face, one
   model repository per family in the `blood-glucose-forecasters` collection,
   each holding both tracks in the repository form of `../SPEC/zoo.md` §1; the
-  README's *Download* section links them. polyphemus-ai's own models and checkpoints
-  are not shipped.
+  README's *Download* section links them. The four D16 variants ship in the same
+  collection as `t1dmai-<variant>-t1d-cgm`, each holding a simulator-only id and a
+  LoRA id adapted on `0xdeadf1sh/t1d-cgm-insulin-meals`, as descriptor, `.pte` and
+  head file in the form of `../SPEC/inference.md`; `tools/t1dmai_card.py` writes
+  their cards and `tools/publish_hf.py --t1dmai` uploads them. Checkpoints are not
+  shipped.
 - **Generated figures and reports are gitignored wholesale** — on the order of a
   gigabyte of regenerable PNGs under `figures/`, `models/*/` and
   `metrics/**/figures/`. The source scripts stay. The exception is
