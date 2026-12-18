@@ -57,8 +57,8 @@ registers this one and `BackendId` carries no other executing path.
 
 **Only an `executorch_xnnpack` artifact loads.** `ModelStore` refuses a descriptor
 declaring any other engine, so a model built for a delegate this runtime does not
-register never loads. No model ships in the APK. A zoo model is downloaded on demand
-from the Hugging Face collection `0xdeadf1sh/blood-glucose-forecasters` (Models →
+register never loads. No model ships in the APK. A zoo or T1DMAI model is downloaded on
+demand from the Hugging Face collection `0xdeadf1sh/blood-glucose-forecasters` (Models →
 BG Forecasting); the list is fetched only on Sync and cached. General mode can sync and
 download, but lists, selects and runs no model. Any other model arrives by zip import or by
 `adb push` of its `.pte` and `descriptor.json` into the app's external-files
@@ -219,9 +219,11 @@ the days it was fitted on.
 
 **Zoo models are a second family, kept apart.** A `t1dm-zoo-1` bundle
 (`../SPEC/zoo.md`) imports through the same zip path, or downloads in its Hugging
-Face form: `HfCatalog` fetches every root descriptor and `.pte`, each checked against
-its LFS sha256 or git blob sha1, and records which model ids each repo installed.
-Removing a repo deletes those models; the repo stays listed. `ModelStore.discover`
+Face form: `HfCatalog` fetches every root descriptor, then exactly the `artifact` and
+`head.file` each names, each checked against its LFS sha256 or git blob sha1, writes the
+descriptors last, and records which model ids each repo installed. The same path
+installs the collection's T1DMAI repos, whose models `ModelStore` then discovers like
+any other. Removing a repo deletes those models; the repo stays listed. `ModelStore.discover`
 skips it so the transformer path never sees it. `ZooController` parses every zoo
 descriptor, loads the selected one alone, runs it each forecast tick from
 `fitBgSeries` and `ChannelBuilder.rawDoseSlots`, and publishes its own predictions flow. A zoo model may be selected: `InferenceController.onZoo`

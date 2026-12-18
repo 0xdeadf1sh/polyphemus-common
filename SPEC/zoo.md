@@ -21,6 +21,13 @@ in either of two forms, equal in content:
   `causal`, never by filename. `README.md`, `metrics.json` and `figures/` are
   the model card, display only.
 
+The `blood-glucose-forecasters` collection also holds `inference.md` models, one
+repo per T1DMAI variant, named `t1dmai-<variant>-<dataset>`. Their descriptors
+name the `.pte` in `artifact` and the head file in `head.file`. A consumer installs
+any collection repo the same way: it reads every root `*.descriptor.json`, fetches
+exactly the files each one names, and writes the descriptors last. A descriptor
+naming a file the repo lacks installs nothing from that repo.
+
 ## 2. Descriptor
 
 | Key | Meaning |
