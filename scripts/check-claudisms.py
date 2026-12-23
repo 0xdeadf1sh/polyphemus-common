@@ -43,6 +43,9 @@ PHRASES = (
 )
 PATTERN = re.compile('|'.join(rf'(?<!\w)(?:{p})(?!\w)' for p in PHRASES), re.IGNORECASE)
 
+# Hits that stay: a heading the publish audit matches byte for byte, a note shipped in descriptors.
+KEPT = {'polyphemus-android/docs/CGM.md': 3, 'polyphemus-ai/exporters/descriptor.py': 1}
+
 QUOTED = re.compile(r'"(?:\\.|[^"\\])*"')
 CODE_SUFFIXES = {'.kt', '.rs', '.qml', '.sh'}
 LOG_CALL = re.compile(r'\b(?:Timber|Log)\.\w+\(|\b(?:trace|debug|info|warn|error)!\(|console\.\w+\(')
@@ -113,11 +116,13 @@ def scan(root):
         path = root / name
         if read is None or path.is_symlink() or not path.is_file():
             continue
+        report = []
         for line, text in read(path.read_text(encoding='utf-8')):
             hits = ['--- divider'] if text is None else [m[0] for m in PATTERN.finditer(text)]
-            for hit in hits:
-                print(f'{path}:{line}: {hit}')
-                found += 1
+            report += [f'{path}:{line}: {hit}' for hit in hits]
+        if len(report) > KEPT.get(f'{root.name}/{name}', 0):
+            print('\n'.join(report))
+            found += len(report)
     return found
 
 
