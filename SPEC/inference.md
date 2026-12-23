@@ -3,13 +3,13 @@
 *Binds: `polyphemus-ai` → `polyphemus-android`.*
 
 A hardware- and framework-agnostic account of loading a trained polyphemus-ai checkpoint
-and producing a blood-glucose (BG) forecast — on CPU, GPU, NPU, mobile, or a
+and producing a blood-glucose (BG) forecast, on CPU, GPU, NPU, mobile, or a
 non-PyTorch runtime. Verified against `polyphemus-ai`'s own source: `config.py`,
 `model.py`, `utils.py`, `normalization.py`, `inference.py`.
 
 **This is the only copy.** `polyphemus-ai` produces what is described here and
 `polyphemus-android` consumes it; each keeps a stub pointing at this document. Changing
-anything below is a shared-contract change — read
+anything below is a shared-contract change: read
 `../skills/shared-contract-change` first.
 
 Read `invariants.md` alongside this. The two risk spaces, the quantile levels and
@@ -20,11 +20,11 @@ document says how the model uses them.
 > Research use only: not a medical device, not clinically validated, and never to be used for
 > treatment or insulin-dosing decisions.
 
-The model is plain **fp32 PyTorch** — no autocast, no custom CUDA. A non-PyTorch
+The model is plain **fp32 PyTorch**: no autocast, no custom CUDA. A non-PyTorch
 runtime reimplements only the pre/post-processing: per-channel normalization, the
 Kovatchev risk transform, and the quantile assembly. All are pure numeric, and
 every constant they need is tabulated in [§11](#11-reference-constants). There is
-**no input smoother** in the reference pipeline — the model consumes the raw
+**no input smoother** in the reference pipeline: the model consumes the raw
 signal directly (BG only clamped to `[BG_CLAMP_MIN, BG_CLAMP_MAX]`, the other
 channels floored at 0). A consumer may pre-filter its own input
 ([§7.1](#71-input-filtering-is-the-consumers-choice)).
@@ -44,30 +44,25 @@ channels floored at 0). A consumer may pre-filter its own input
 - [11. Reference constants](#11-reference-constants)
 - [12. Porting to another runtime](#12-porting-to-another-runtime)
 
----
-
 ## 1. Mental model: three spaces
 
-Every tensor lives in exactly one of three spaces, crossed by exactly two bridge
-pairs. Tracking which space a value is in is the single most important thing when
-reimplementing inference.
+Every tensor is in exactly one of three spaces, crossed by exactly two bridge
+pairs. When reimplementing inference, track which space each value is in.
 
 | space | representation |
 |---|---|
-| **(a) normalized z-space** | model **inputs**: per-channel z-scores. The BG input is `z(f(bg))` — Kovatchev risk **then** z-score. |
+| **(a) normalized z-space** | model **inputs**: per-channel z-scores. The BG input is `z(f(bg))`: Kovatchev risk **then** z-score. |
 | **(b) mg/dL physical** | the anchor, the true forecast in mg/dL, all clinical thresholds, the GUI. |
 | **(c) Kovatchev risk** | the BG input *before* its z-score (`f(bg)`), and **all model outputs** (`q_tau`, `median`). |
 
 The two bridges:
 
-- **(a) ↔ (b): `normalize` / `denormalize`** — [§6](#6-normalization-raw--z-score).
-- **(b) ↔ (c): `f` / `f_inv`** on the descriptor's own constants — [§5](#5-the-kovatchev-risk-transform-physical--risk).
+- **(a) ↔ (b): `normalize` / `denormalize`** ([§6](#6-normalization-raw--z-score)).
+- **(b) ↔ (c): `f` / `f_inv`** on the descriptor's own constants ([§5](#5-the-kovatchev-risk-transform-physical--risk)).
 
 The model **never sees raw mg/dL** for BG, and it **never emits mg/dL**. Inputs
 are risk-then-z; outputs are risk. Your code owns both bridges: build the input by
 `f` then z; decode the output by `f_inv`.
-
----
 
 ## 2. Getting a checkpoint
 
@@ -132,8 +127,6 @@ the graph. Keep `time_head.*`, the hour-of-day probe: it never touches the BG
 forecast, but the export emits its logits as the `time_logits` output the
 descriptor names.
 
----
-
 ## 3. Architecture
 
 The model class `T1DMAI` takes **no constructor arguments**; it reads every dimension from
@@ -150,16 +143,16 @@ globals from the checkpoint and instantiate.
 | `HEAD_DIM` | `= D_MODEL // N_HEADS` | derive | `blocks.0.attn.q_norm.weight` length |
 | `FFN_DIM` | SwiGLU inner width | `ffn_dim` | `blocks.0.ffn.w1.weight` rows |
 | `PATCH_SIZE` | steps per patch = 6 | `patch_size` | `patch_embed.weight` cols `/ 4` |
-| `N_INPUT_FEATURES` | 4 (fixed) | — | `PATCH_DIM / PATCH_SIZE` |
+| `N_INPUT_FEATURES` | 4 (fixed) | - | `PATCH_DIM / PATCH_SIZE` |
 | `PATCH_DIM` | `PATCH_SIZE·N_INPUT_FEATURES` = 24 | derive | `patch_embed.weight` cols |
-| `PREDICTION_PATCHES` | horizon patches | `prediction_patches` | — |
+| `PREDICTION_PATCHES` | horizon patches | `prediction_patches` | - |
 | `LOOKAHEAD_PATCHES` | masked patches past the horizon, never scored | `lookahead_patches` | `step_weight` cols `− PREDICTION_PATCHES − 1` |
-| `MIN/MAX_CONTEXT_PATCHES` | 168 / 336 | `min/max_context_patches` | — |
-| `BG_HEAD_HIDDEN` | head MLP width | — | `bg_head.0.weight` rows |
-| `N_SPREADS` | 3 | — | `bg_head.4.weight` rows `= 1 + 2·N_SPREADS` |
+| `MIN/MAX_CONTEXT_PATCHES` | 168 / 336 | `min/max_context_patches` | - |
+| `BG_HEAD_HIDDEN` | head MLP width | - | `bg_head.0.weight` rows |
+| `N_SPREADS` | 3 | - | `bg_head.4.weight` rows `= 1 + 2·N_SPREADS` |
 
 A few decode-critical constants are **not** stored anywhere and are fixed released
-defaults — reproduce them exactly: `ROPE_BASE = 1000`, RMSNorm `eps = 1e-6`,
+defaults; reproduce them exactly: `ROPE_BASE = 1000`, RMSNorm `eps = 1e-6`,
 `QUANTILE_LEVELS = (.05, .1, .25, .5, .75, .9, .95)`,
 `BG_QUANTILE_SPREAD_MIN = 1e-3`, and the Kovatchev constants (§5).
 
@@ -167,14 +160,14 @@ The graph emits `hidden` `(B, T, D_MODEL)`, the final-normed hidden state of eve
 patch, and the export writes `bg_head`'s weights, then `step_weight`, then the
 `spread_growth` table of §8.1, beside the
 artifact as the flat fp32 file `head.file` names. A consumer takes the last
-`PREDICTION_PATCHES + LOOKAHEAD_PATCHES + 1` rows of `hidden` — the last context
-patch, the horizon, then the lookahead — as the nodes of
+`PREDICTION_PATCHES + LOOKAHEAD_PATCHES + 1` rows of `hidden` (the last context
+patch, the horizon, then the lookahead) as the nodes of
 [§8.2](#82-the-step-states), applies `step_weight` and
 runs the head file's MLP on each step state to reproduce `head_raw`. An adapter may
 act on the node states, ahead of `step_weight`; with no adapter the two paths
 agree, which is what a consumer checks at load. The `head` block carries the tensor
 order, the shapes, a sha256 over the exact bytes, and
-`decoder = "learned-step-weights"` — the name of the rule in
+`decoder = "learned-step-weights"`, the name of the rule in
 [§8.2](#82-the-step-states); a consumer rejects a value it does not implement
 rather than assuming this one. A sidecar without the `head` block
 decodes `head_raw` alone and needs no decoder name.
@@ -191,7 +184,7 @@ for block in blocks:
     x = x + attn(norm1(x))                    # RMSNorm -> TemporalSelfAttention
     x = x + ffn (norm2(x))                    # RMSNorm -> SwiGLU
 x = final_norm(x)                             # RMSNorm
-H        = step_states(x, step_weight)        # (B, P, PATCH_SIZE, D_MODEL) — §8.2
+H        = step_states(x, step_weight)        # (B, P, PATCH_SIZE, D_MODEL), §8.2
 head_raw = bg_head(H)                         # (B, P, PATCH_SIZE, 7)
 q_tau, median = assemble_quantiles(head_raw, anchor_bg)   # §8
 ```
@@ -211,7 +204,7 @@ q_tau, median = assemble_quantiles(head_raw, anchor_bg)   # §8
    positional bias.
 4. **Mask**: the boolean mask of §4 (`True = attend`), consumed as it stands. A
    `(T, T)` mask broadcasts over batch and head; a per-sample `(B, T, T)` one must
-   gain the head axis — `(B, 1, T, T)` — before use, or `B` aligns onto the head
+   gain the head axis, as `(B, 1, T, T)`, before use, or `B` aligns onto the head
    axis and head *b* reads sample *b*'s mask.
 5. `attn = softmax(QKᵀ / sqrt(HEAD_DIM) + mask) @ V`, with `-inf` at the blocked
    positions. In PyTorch this is
@@ -246,8 +239,6 @@ shared across layers.
 
 `out = w2( SiLU(w1(x)) ⊙ w3(x) )`, all `bias=False`, where `SiLU(z) = z·σ(z)`.
 
----
-
 ## 4. Attention mask
 
 Every patch of a `T`-patch window is **visible** (its BG is observed), **masked**
@@ -262,7 +253,7 @@ pad row / pad col            blocked, except the diagonal
 ```
 
 Build it from a `(B, T)` visible bool and a `(B, T)` padding bool, in four lines,
-all four load-bearing:
+all four required:
 
 ```python
 vis    = visible & ~is_pad
@@ -274,13 +265,13 @@ attn[:, diag, diag] = True      # no all-False row, which would NaN the softmax
 ```
 
 The mask goes to attention as bool (§3.3); nothing additive is materialized, and
-nothing is memoized — the gaps vary per sample and no cheap key identifies the
+nothing is memoized: the gaps vary per sample and no cheap key identifies the
 masked set.
 
-The masked set is the **trailing block** — the window's last `P + L` patches,
-always: the **horizon** of `P = PREDICTION_PATCHES` patches the head forecasts,
-then the **lookahead** of `L = LOOKAHEAD_PATCHES` patches it never scores — plus
-any context **gap** (§7.3). The lookahead exists so that the last horizon patch has
+The masked set is the **trailing block** plus any context **gap** (§7.3). The
+trailing block is always the window's last `P + L` patches: the **horizon** of
+`P = PREDICTION_PATCHES` patches the head forecasts, then the **lookahead** of
+`L = LOOKAHEAD_PATCHES` patches it never scores. The lookahead exists so that the last horizon patch has
 real trunk states on both sides for §8.2's spline. The masked patches are decoded
 **jointly** in one forward pass, with no causal triangulation among them, and
 future leak is prevented solely by the blocked visible→masked direction. A gap is
@@ -289,8 +280,6 @@ blocked from visible rows the same way and has no head row. The model accepts an
 
 `create_attention_mask(n_ctx, P + L)` builds the gap-free case: `n_ctx` visible
 patches, then the trailing block, as a `(T, T)` mask.
-
----
 
 ## 5. The Kovatchev risk transform (physical ↔ risk)
 
@@ -304,21 +293,21 @@ f_inv(r) = exp( ( r/SCALE + OFFSET )^(1/POWER) )                    # risk  -> m
 
 ### 5.1 Which parameterization, and where it comes from
 
-Two Kovatchev parameterizations coexist across the suite — a **model** space and a
-**clinical** space — defined once, in `invariants.md` §4. Read it before touching
+Two Kovatchev parameterizations coexist across the suite (a **model** space and a
+**clinical** space), defined once, in `invariants.md` §4. Read it before touching
 either. Everything on the model path uses the model space; the clinical space
 never decodes a forecast.
 
 The model constants are **a property of the checkpoint**, not of the domain, and
-travel in the exported descriptor's `kovatchev` block: `SCALE`, `POWER`, `OFFSET`,
+are in the exported descriptor's `kovatchev` block: `SCALE`, `POWER`, `OFFSET`,
 `BG_CLAMP_MIN`, `BG_CLAMP_MAX`. Every (b)↔(c) crossing on the model path reads them
-from there — the BG input transform, the masked-patch anchors, and decoding
+from there: the BG input transform, the masked-patch anchors, and decoding
 `q_tau`/`median` back to mg/dL.
 
 A checkpoint re-anchored to a different physical BG range ships different
 constants, and decoding one against the other fails silently: the output stays
 finite and plausible while being wrong by tens of mg/dL. `risk-v5` onward
-is anchored on `[40, 400]` — `f(40) = −√10`, `f(400) = +√10` — while its clamp
+is anchored on `[40, 400]` (`f(40) = −√10`, `f(400) = +√10`), while its clamp
 `[BG_CLAMP_MIN, BG_CLAMP_MAX]` runs lower at the floor; the anchors are not the
 clamp, and the acting pair is whatever the descriptor carries.
 Against the superseded `risk-v2` constants a true 55 mg/dL decodes as 32 and a
@@ -334,21 +323,19 @@ below mean *the acting parameterization's* bounds.
 
 - The block is rejected unless `BG_CLAMP_MIN >= 1`: below it `ln` at the low rail
   is negative and `ln(g)^POWER` is NaN for a fractional `POWER`. At exactly 1 the
-  round trip is total — `ln 1 = 0`, `0^(1/POWER) = 0`, `exp 0 = 1`.
+  round trip is total: `ln 1 = 0`, `0^(1/POWER) = 0`, `exp 0 = 1`.
 - `f_inv`: first replace non-finite risk inputs (NaN/−inf → `f(BG_CLAMP_MIN)`,
   +inf → `f(BG_CLAMP_MAX)`), then **clamp the risk input** to
-  `[f(BG_CLAMP_MIN), f(BG_CLAMP_MAX)]` (this keeps the base `r/SCALE + OFFSET ≥ 0`
-  — no complex/NaN — and prevents fp32 `exp` overflow), compute `f_inv`, then
+  `[f(BG_CLAMP_MIN), f(BG_CLAMP_MAX)]` (this keeps the base `r/SCALE + OFFSET ≥ 0`,
+  so no complex/NaN, and prevents fp32 `exp` overflow), compute `f_inv`, then
   **clamp the output** to `[BG_CLAMP_MIN, BG_CLAMP_MAX]` mg/dL.
 - `f` on BG is applied inside `normalize` on physically-clamped mg/dL, so it is
   always well-defined.
 
-The physical bounds are plain numbers travelling in the descriptor — inference
+The physical bounds are plain numbers in the descriptor; inference
 needs no simulator. They also set the rails `forecast_degeneracy_check` tests a
 pinned-flat median against, which is why that check takes the descriptor: given
 the wrong range it cannot fire at all.
-
----
 
 ## 6. Normalization (raw ↔ z-score)
 
@@ -371,7 +358,7 @@ block:
 follows them. `normalization_stats` keys exactly these names. A descriptor with no
 `inputs` block predates it and is `curves` / `announced`.
 
-Three normalized channels under `curves`, fixed order — the index **is** the model
+Three normalized channels under `curves`, fixed order: the index **is** the model
 input-feature index:
 
 ```
@@ -391,8 +378,8 @@ timestep = 5 min; one patch = 6 steps = 30 min.
 
 Both are curves in the sense `invariants.md` §5 fixes: carbohydrate is the
 appearance rate, insulin the PK action rate, neither the eating or injection
-instant. What each curve **sums to** is the **patient's own record** — the grams
-they guessed and the dose they injected — never a corrected total and never the
+instant. What each curve **sums to** is the **patient's own record** (the grams
+they guessed and the dose they injected), never a corrected total and never the
 delivered amount. The training corpus is built to the same rule (`cache.md` §4),
 so a curve summing to true grams or to delivered units, and a spike at the
 logging step, are each a channel the model never saw.
@@ -414,7 +401,7 @@ carb/ins   :  x = max( expm1( z·(std_c + 1e-8) + mean_c ), 0 )
 ```
 
 `log1p(x) = ln(1+x)`, `expm1(x) = eˣ − 1`. The `std + 1e-8` floor and the
-`max(·, 0)` on the sparse inverse are load-bearing.
+`max(·, 0)` on the sparse inverse are required.
 
 **Stats structure** (`ckpt['normalization_stats']`, mirrored on disk as
 `normalization_stats.json`):
@@ -425,9 +412,9 @@ carb/ins   :  x = max( expm1( z·(std_c + 1e-8) + mean_c ), 0 )
   "insulin_combined": {"mean": <log1p-space>, "std": <log1p-space>} }
 ```
 
-The BG mean/std live in **risk space** (fit on `f(bg)`); the other two in log1p
+The BG mean/std are in **risk space** (fit on `f(bg)`); the other two in log1p
 space. All three keys are required, each with `std > 0`. Prefer the checkpoint's
-embedded stats — they are exactly what the model was trained with.
+embedded stats: they are exactly what the model was trained with.
 
 ### 6.1 The events layout
 
@@ -450,7 +437,7 @@ fixed at mean 0, std 1 and it has **no inverse** (no dose and a dose at `ref` bo
 map to 0). Every non-dosed step is 0 raw. `N_INPUT_FEATURES = 10`, `PATCH_DIM = 60`,
 `bg_masked` at feat 9.
 
-**From a logged dose** — the rule the phone corpus was converted under
+**From a logged dose.** This is the rule the phone corpus was converted under
 (`polyphemus-ai/polyphemus_converter.py`), which a consumer must reproduce:
 
 - **Onset.** `round((ts − grid_start) / 5 min)`; a dose whose onset falls outside the
@@ -464,8 +451,6 @@ map to 0). Every non-dosed step is 0 raw. `N_INPUT_FEATURES = 10`, `PATCH_DIM = 
   stored duration; otherwise aspart's dose-scaled gamma (`bolus_pk_for_dose`).
 - **Logged doses only.** A basal schedule produces no event; only a logged
   injection does.
-
----
 
 ## 7. Input construction (the frozen index map)
 
@@ -489,13 +474,13 @@ PATCH_DIM  = PATCH_SIZE · N_INPUT_FEATURES = 6 · 4 = 24
 ### 7.1 Input filtering is the consumer's choice
 
 The reference pipeline applies **no smoother**. Inputs, forecast target, loss and
-metrics all live in one raw post-noise space: the same raw BG is the model input,
+metrics are all in one raw post-noise space: the same raw BG is the model input,
 the forecast target and the anchor. BG is clamped to the descriptor's
 `[BG_CLAMP_MIN, BG_CLAMP_MAX]`; carb and insulin are floored at `0` (the `log1p`
 transform does this in `normalize`).
 
-A consumer may denoise its own BG channel before normalization — a live CGM feed
-is noisier than the simulator's — but that is an application decision outside this
+A consumer may denoise its own BG channel before normalization (a live CGM feed
+is noisier than the simulator's), but that is an application decision outside this
 contract, and one that moves the anchor with it. Any filter must be **strictly
 causal**: reading `x[> t]` to estimate `x[t]` leaks the future into a forecast and
 invalidates every metric measured against it. A consumer that filters documents
@@ -519,7 +504,7 @@ From a raw history:
 
 A masked patch withholds its BG and announces that it did:
 
-- **feat 0 (BG): 0** — it is what the model predicts.
+- **feat 0 (BG): 0**, because it is what the model predicts.
 - **feat 3 (`bg_masked`): 1** in all `PATCH_SIZE` step-major columns of that
   patch, `0` on every visible patch. The bit is per patch, and `z = 0` in a
   masked BG slot is an ordinary reading rather than a sentinel:
@@ -527,7 +512,7 @@ A masked patch withholds its BG and announces that it did:
 - **feats 1–2 (carb / insulin): the announced plan.** A gap keeps its logged
   values. A future patch takes the no-event baseline `normalize(0)`
   per channel. A literal `z = 0` routes through the sparse `log1p` inverse and
-  announces a phantom dose — `expm1` of the channel's fitted mean, not the mean
+  announces a phantom dose: `expm1` of the channel's fitted mean, not the mean
   itself. Overwrite these slots with **announced** future doses (normalized) to
   condition the forecast; never write into them anything the patient did not
   announce.
@@ -558,15 +543,13 @@ flagged `bg_masked`. The forward asserts `anchor_bg ≥ BG_CLAMP_MIN − 1e-3` (
 tripwire that catches a z-scored value routed in by mistake) and forms the risk
 anchor `f(anchor_bg)` internally.
 
----
-
 ## 8. Forward pass and output decode
 
 **Signature** (frozen):
 `forward(patches, attn_mask, anchor_bg, return_time=False) -> (q_tau, median)`.
 
-- `patches`: `(B, T, PATCH_DIM)`, `T ≤ MAX_SEQ_LEN` — a batch is left-padded to
-  its own longest window, so `T` varies and is never fixed at `MAX_SEQ_LEN`;
+- `patches`: `(B, T, PATCH_DIM)`, `T ≤ MAX_SEQ_LEN` (a batch is left-padded to
+  its own longest window, so `T` varies and is never fixed at `MAX_SEQ_LEN`);
   `attn_mask`: `(T, T)` or `(B, T, T)` bool (`True = attend`); `anchor_bg`:
   `(B,)` mg/dL (§7.4).
 - `q_tau`: `(B, P, PATCH_SIZE, 7)` in **risk space**, ascending τ.
@@ -594,7 +577,7 @@ growth table `g` and scaled by the median's own excursion from the anchor.
 of horizon patch `p`; columns in `head_raw[..., 1:]`'s layout,
 `[.75 .9 .95 | .25 .1 .05]`. Every entry is positive and every column averages 1
 over the horizon, so the horizon mean keeps its meaning. The table is one per
-checkpoint, the same for every window: it carries how each level's width grows
+checkpoint, the same for every window: it describes how each level's width grows
 with distance from the forecast origin, which a window's own six means cannot.
 
 The head file ships `g` as its last tensor, `spread_growth`, after `step_weight`,
@@ -637,8 +620,8 @@ The band's time profile is the median's shape on the growth table: where the
 median dives, every edge dives with it and widens by `tie_beta·|delta|`. In training `delta` enters the scale
 detached, so the pinball loss cannot bend the median through the band.
 
-`carry_spread` is **per level**, in `head_raw[..., 1:]`'s own layout —
-`[.75 .9 .95 | .25 .1 .05]`, six risk-space offsets — and defaults to `0` (only
+`carry_spread` is **per level**, in `head_raw[..., 1:]`'s own layout
+(`[.75 .9 .95 | .25 .1 .05]`, six risk-space offsets), and defaults to `0` (only
 rolling inflation uses a non-zero value, §9). A scalar broadcasts to all six and is
 a defect anywhere the six differ: it re-seeds every level from the outermost one's
 accumulation, and the fan stops being a fan.
@@ -659,15 +642,15 @@ patch states by a fixed matrix. `step_states(x, step_weight)` returns
 horizon patches (nodes `1..P`), then the `L` lookahead patches (nodes
 `P+1..P+L`), in order: `N = x[:, T−P−L−1:]`.
 
-**The map.** `step_weight` is a `(P·S) × (P+L+1)` matrix — rows in patch-major
-step order (`row = (i−1)·S + j` for step `j` of horizon patch `i`), columns the
-nodes ascending — and the step states are `H = step_weight · N`. It is stored in
+**The map.** `step_weight` is a `(P·S) × (P+L+1)` matrix, with rows in patch-major
+step order (`row = (i−1)·S + j` for step `j` of horizon patch `i`) and columns the
+nodes ascending, and the step states are `H = step_weight · N`. It is stored in
 the checkpoint as a buffer, never trained, and shipped in the head file (§3.1); a
 consumer multiplies by it and recomputes nothing.
 
-**The spline.** `step_weight` is the uniform cubic B-spline over the nodes. Every
-node sits at its patch centre. Step `j` (`0..S-1`) of horizon patch `i` (`1..P`)
-sits at
+**The spline.** `step_weight` is the uniform cubic B-spline over the nodes.
+Every node sits at its patch centre. Step `j` (`0..S-1`) of horizon patch `i`
+(`1..P`) sits at
 
 ```
 c = i + (j − (S−1)/2) / S          # node units; S = PATCH_SIZE
@@ -689,7 +672,7 @@ patch `P` read node `P + 1` in its place, at weight `u³/6 ≤ 0.013`.
 Inference owns the risk → mg/dL inverse:
 
 ```
-median_bg = f_inv(median).flatten()      # (P·S,) mg/dL — the headline forecast
+median_bg = f_inv(median).flatten()      # (P·S,) mg/dL, the headline forecast
 bands     = f_inv(q_tau)                  # (P, S, 7) mg/dL band edges
 ```
 
@@ -703,8 +686,8 @@ A band correction `delta` is additive mg/dL per `(step, τ)`, applied downstream
 by the consumer; the same rules govern it either way.
 
 **The apply.** `apply_quantile_conformal(bands, delta, median_idx=3)` takes one
-**two-dimensional** delta, shaped like the fan's own trailing `(step, τ)` axes —
-`(P·S, 7)` over a flattened horizon — adds it, and re-enforces three invariants:
+**two-dimensional** delta, shaped like the fan's own trailing `(step, τ)` axes
+(`(P·S, 7)` over a flattened horizon), adds it, and re-enforces three invariants:
 the **median is held fixed** (`delta[..., 3] = 0`), the **fan stays monotone** (no
 crossing), and an **all-zero delta is the identity**. The point forecast is
 untouched. Skipping the apply is bit-identical to the raw bands. A delta of any
@@ -723,22 +706,22 @@ idx(n, τ) = floor((n+1)·τ)   for τ < 0.5      # a LOWER edge
 
 clamped into `[1, n]`; the median column is skipped. The two sides round opposite
 ways: `ceil` on a lower edge sits that edge one order statistic too high and lets
-realized BG escape below it more often than the nominal rate — anti-conservative on
+realized BG escape below it more often than the nominal rate, which is anti-conservative on
 exactly the hypo edge, and worst at small `n`. Below the `n` at which every level
 resolves without clamping (**19** for the seven levels of `invariants.md` §6) the
 extreme levels' offsets are simply the minimum and the maximum of the residual
 sample, and the coverage they claim is arithmetic that never ran.
 
-**The region bins.** A fit is either **marginal** — one delta over the whole
-calibration set — or **region-binned** (Mondrian): the same fit run once per bin on
+**The region bins.** A fit is either **marginal** (one delta over the whole
+calibration set) or **region-binned** (Mondrian): the same fit run once per bin on
 that bin's own rows, stacked to `(n_bins, P·S, 7)`. The region is a property of the
 whole window, read off where its forecast is heading: the mean of the median line
 over the final patch of the horizon. An apply holds the median fixed, so a window's
 region is the same before and after correction. The one edge is at 110 mg/dL,
 inside the euglycaemic band; an edge at a clinical threshold would split the windows
 that decide an alarm across two separately fitted corrections. A bin holding fewer
-than **39** calibration windows — the `n` below which its own τ.05 offset is the
-calibration-sample minimum — takes the marginal delta instead. A stack travels with
+than **39** calibration windows (the `n` below which its own τ.05 offset is the
+calibration-sample minimum) takes the marginal delta instead. A stack comes with
 a meta carrying `layout`, `region_edges`, `region_variable` and the per-bin fallback
 record; without them a consumer cannot reconstruct the bin.
 
@@ -749,15 +732,15 @@ Validity rests on **exchangeability** between the calibration set and the foreca
 the delta is later applied to. Two consequences are not optional: the split is
 **chronological** (older fitted on, newer held out and scored), and the held-out
 τ.05–.95 coverage is **reported beside the mean band width**, per `invariants.md`
-§6.2 — a band widened until it swallows every truth covers perfectly and forecasts
+§6.2: a band widened until it swallows every truth covers perfectly and forecasts
 nothing.
 
-**Where each fit lives.** A checkpoint-carried delta is fit on the **simulator**
+**Where each fit is made.** A checkpoint-carried delta is fit on the **simulator**
 distribution; for real-world CGM it must be re-fit per cohort or omitted, and the
 export path ships none. Off device, `polyphemus-ai/conformal.py` fits and applies one
 delta and `polyphemus-ai/mondrian.py` bins it into a stack. On device, `Polyphemus` fits a
-**marginal** per-patient delta from forecasts replayed over the patient's own recent history — one
-`(step, τ)` correction, no region axis — and applies it only to fans that are
+**marginal** per-patient delta from forecasts replayed over the patient's own recent history (one
+`(step, τ)` correction, no region axis) and applies it only to fans that are
 drawn: its own, and the forecast record it pushes to peripherals (`link.md` §5.5,
 flagged `CALIBRATED`). The raw fan is what the alarm engine, the dose calculator,
 the accuracy suite and the `prediction` table all carry. Both implementations are bound by the
@@ -769,8 +752,6 @@ model, stored apart from it, and skippable, so a raw and a calibrated fan both
 exist and only the raw one may be classified on or stored. It may never move a
 median.
 
----
-
 ## 9. End-to-end recipe
 
 **Single window** (≤ `PREDICTION_HORIZON_HOURS`, default 2 h):
@@ -778,7 +759,7 @@ median.
 1. Gather the trailing raw history: BG (mg/dL), carb (g/step), insulin (U/step,
    basal + bolus summed), length `n_ctx · 6`, `n_ctx ∈ [168, 336]`.
 2. Clamp BG to `[BG_CLAMP_MIN, BG_CLAMP_MAX]`; floor carb and insulin at 0 (no
-   filtering — `normalize` floors the sparse channels through `log1p`).
+   filtering; `normalize` floors the sparse channels through `log1p`).
 3. `normalize` each channel → `context (n_ctx, 6, 4)`, feat 3 written in step 4.
 4. Build `patches (T, 24)`: context reshaped step-major, then `P` horizon and `L`
    lookahead patches with BG = 0 and carb/insulin at `normalize(0)` **or**
@@ -789,12 +770,12 @@ median.
 8. `median_bg = f_inv(median)` (mg/dL); `bands = f_inv(q_tau)`; optionally
    conformal-recalibrate `bands` (§8.4).
 
-**Autoregressive rolling** (horizons beyond one window): repeat the window; each
-roll —
+**Autoregressive rolling** (horizons beyond one window): repeat the window. Each
+roll:
 
 1. Run steps 4–8 → a risk-space `median`.
 2. Re-feed: `median → f_inv → mg/dL → normalize → BG feat-0 slot` of the new
-   context patches, clearing feat 3 — those patches are visible now. Carb and
+   context patches, clearing feat 3: those patches are visible now. Carb and
    insulin come from the caller's announced schedule for that roll, else the
    `normalize(0)` no-event baseline.
 3. Slide the context forward, dropping the oldest patches once it exceeds
@@ -807,14 +788,12 @@ roll —
    c_dn[k] = m[−1, −1] − q_tau[−1, −1, 3 − 1 − k]      k = 0,1,2 → .25/.1/.05
    ```
 
-   read off the fan the roll just produced — which already carries the incoming
+   read off the fan the roll just produced, which already carries the incoming
    `c`, so each roll folds in the model's own terminal spread and no more. Every
    level resumes at the width it reached; the median is untouched.
 
 The shipped `inference.predict` and `inference.predict_rolling` implement both
 recipes; `predict_what_if` is `predict` with `overrides`.
-
----
 
 ## 10. Minimal PyTorch example
 
@@ -860,8 +839,6 @@ To announce future doses, pass
 past `n` keep the no-event baseline) to `predict`. For horizons past 2 h use
 `inference.predict_rolling(...)`.
 
----
-
 ## 11. Reference constants
 
 Everything a from-scratch reimplementation needs (none require the simulator):
@@ -870,8 +847,8 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 |---|---|
 | Kovatchev `SCALE / POWER / OFFSET` | **descriptor-carried** (§5.1); `risk-v5` onward specifies `2.2211457449985317 / 1.084 / 5.540076976170212` |
 | `BG_CLAMP_MIN / MAX` | **descriptor-carried**; `1.0 / 400.0` from `risk-v5` on |
-| risk clamp `[f(min), f(max)]` | derived from the two bounds; `[−12.3053, +3.1623]` from `risk-v5` on — asymmetric, since the transform's anchors (`f(40) = −√10`, `f(400) = +√10`) are not the clamp |
-| the clinical scale | **not here** — `invariants.md` §4. It never decodes a forecast. |
+| risk clamp `[f(min), f(max)]` | derived from the two bounds; `[−12.3053, +3.1623]` from `risk-v5` on; asymmetric, since the transform's anchors (`f(40) = −√10`, `f(400) = +√10`) are not the clamp |
+| the clinical scale | **not here**; see `invariants.md` §4. It never decodes a forecast. |
 | `PATCH_SIZE` | `6` (5-min steps; one patch = 30 min) |
 | `N_INPUT_FEATURES` / `PATCH_DIM` | `4` / `24` |
 | feature order | `[bg_absolute, carb, insulin, bg_masked]` |
@@ -897,11 +874,9 @@ Everything a from-scratch reimplementation needs (none require the simulator):
 The per-channel `mean` / `std` come from `ckpt['normalization_stats']` (BG in risk
 space, carb/insulin in log1p space).
 
----
-
 ## 12. Porting to another runtime
 
-- **The graph is plain fp32 PyTorch** — `model.eval()` + `torch.no_grad()`, no
+- **The graph is plain fp32 PyTorch**: `model.eval()` + `torch.no_grad()`, no
   autocast anywhere. Once the dimensions are fixed the graph is static and
   **traceable / ONNX-exportable**.
 - The only non-elementwise/matmul op is `F.scaled_dot_product_attention` with a

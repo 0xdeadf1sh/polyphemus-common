@@ -1,9 +1,9 @@
-# polyphemus-android — working knowledge
+# polyphemus-android: working knowledge
 
 The Android app: reads the CGM, runs forecasting on device, owns the patient's
 data, pushes to paired BLE peripherals over the link, and can mirror a
-subset outward or send encrypted photo features to an analysis server — see
-*Outbound destinations*.
+subset outward or send encrypted photo features to an analysis server (see
+*Outbound destinations*).
 
 Kotlin + Compose, multi-module Gradle, with a Rust core (`crates/polyphemus-core`) over
 JNI. MIT. Sideload-only, never a store listing. Android 12+ on arm64-v8a and
@@ -12,7 +12,7 @@ x86_64; tested on one phone.
 > Some of this project's knowledge is **deliberately not here**: device protocol
 > work, the branch seam, and safety-override design stay in the project's own
 > memory and its own repository, because this repository is public. See
-> `../skills/common-boundary`. Absence from this file is not absence of rules —
+> `../skills/common-boundary`. Absence from this file is not absence of rules:
 > read the project's own skills.
 
 ## Priorities
@@ -39,13 +39,13 @@ The test phone: **Redmi K90 Max** (`ro.product.model 2604FRK1EC`, adb codename
 SDK **36**, HyperOS OS3.0, arm64-v8a, ~16 GB RAM, 165 Hz panel. Step counter
 present.
 
-The NPU stack is **NeuroPilot / Neuron**, not NNAPI (deprecated on Android 16) —
+The NPU stack is **NeuroPilot / Neuron**, not NNAPI (deprecated on Android 16),
 but nothing reaches it. The APU sits idle; see *Inference runtime*. Do not
 describe this phone's accelerated path as an NPU one.
 
 Runtime page size is **4 KB**, not 16 KB. The NDK build targets 16 KB ELF
-alignment anyway, and a 16 KB-aligned `.so` loads correctly on a 4 KB-page kernel
-— alignment at or above page size is always safe. Forward-compatible, not a bug;
+alignment anyway, and a 16 KB-aligned `.so` loads correctly on a 4 KB-page kernel:
+alignment at or above page size is always safe. Forward-compatible, not a bug;
 do not "fix" it.
 
 ## Inference runtime
@@ -85,15 +85,15 @@ advances by `P` and announces the next `L` patches' doses too.
 feature delivery, which a sideload-only build cannot fetch, and the stock
 ExecuTorch AAR registers the XNNPACK CPU delegate and nothing else.
 
-Everything numerically sensitive — the Savitzky-Golay causal smoother,
-normalize/denormalize, the Kovatchev transform and its inverse, quantile assembly
-— runs in the **fp32/fp64 Rust core on CPU**. Only the transformer core runs in
+Everything numerically sensitive (the Savitzky-Golay causal smoother,
+normalize/denormalize, the Kovatchev transform and its inverse, quantile assembly)
+runs in the **fp32/fp64 Rust core on CPU**. Only the transformer core runs in
 the ExecuTorch graph.
 
 The artifact is a **single fixed shape**; the graph is cut in risk space, with the
-anchor, inverse transform and quantile assembly left to Rust. The exporter lives
+anchor, inverse transform and quantile assembly left to Rust. The exporter is
 in `polyphemus-ai/exporters/`, and the **descriptor is the sole source** of pre/post
-constants — the app never parses a checkpoint pickle, and parses the descriptor
+constants: the app never parses a checkpoint pickle, and parses the descriptor
 in the shape the exporter writes rather than projecting it onto a second schema.
 `../SPEC/invariants.md` §4 says why those constants come from the descriptor.
 
@@ -141,7 +141,7 @@ minutes apart or less count as one event; basal is not an event.
 own dose response.** A few thousand parameters fitted to one patient's weeks can
 null the model's marginal response to insulin with a rank-1 map, score better on
 the loss it was fitted on, and leave the dose calculator reading a forecaster
-that does not move when insulin is added — which is what the predicted-low veto
+that does not move when insulin is added, which is what the predicted-low veto
 tests, since that rail reads the median line and not a band edge. Two things
 stand against it: a distillation term pinning the adapted response to the frozen
 model's during the fit, and a verdict measured on held-out forecast windows and
@@ -156,7 +156,7 @@ reaches the change; a blanket drop would narrow the displayed band over a
 week-old correction, the wrong direction to fail in.
 
 Dose advice is scored on the fp32 XNNPACK CPU path or not at all. A model served
-by the `StubBackend` — no artifact, or one that would not load — publishes no
+by the `StubBackend` (no artifact, or one that would not load) publishes no
 forecast: nothing is drawn, stored, pushed or alarmed on, and the Models note
 names the missing `.pte`.
 
@@ -178,9 +178,9 @@ the BG panel's forecast overlay, the hindsight sweep beside it, and the forecast
 record pushed to link peripherals (`../SPEC/link.md` §5.5). All three, or a raw
 fan would state a second and narrower uncertainty beside a calibrated one. The sweep
 applies it in-sample to the rows the delta was fitted on, which §8.4's
-exchangeability argument does not cover — accepted, because nothing the sweep
-draws is read by anything. Every classifier — alarm
-engine, calculator rails, accuracy suite — reads the raw fan, the `prediction`
+exchangeability argument does not cover; this is accepted, because nothing the sweep
+draws is read by anything. Every classifier (alarm
+engine, calculator rails, accuracy suite) reads the raw fan, the `prediction`
 table stores the raw fan, and the median never moves. A stored correction lapses one fitting
 window after it was made. Each model refresh fingerprints an id's files; a
 changed fingerprint drops that id's correction and stored forecasts and detaches
@@ -192,7 +192,7 @@ publishes no forecast, and neither does the warm-up window.
 
 **One model runs: the selected one.** The Models list shows every installed model, and
 its radio picks the one that is loaded and forecast each tick, transformer or zoo. An
-unselected model loads only for an on-demand run — a backtest, Compare, an adapter fit —
+unselected model loads only for an on-demand run (a backtest, Compare, an adapter fit)
 and closes after it. No setting raises the count. A switch forecasts at once; until that run
 lands, the model's last forecast shows if it is within the freshness limit and from the same
 source.
@@ -206,7 +206,7 @@ horizon, then cut.
 
 **A backtest scores a model on days it did not forecast.** The Models drill-down
 replays the last 30 or 90 days, or the whole record, through one model as it runs
-now — offset, adapter, smoothing — on every sensor with readings, hidden ones
+now (offset, adapter, smoothing) on every sensor with readings, hidden ones
 included: one forecast per measured slot, each built from that sensor's readings and what the phone had
 logged by then: readings by `rxWallMs` (the sensor's own sample instant over the
 connected session), meals and doses by `loggedAtMs`. An edit or deletion made
@@ -259,7 +259,7 @@ overlay; `build_context` rejects a non-odd window, so callers snap to a detent.
 **The band fit's split and floors.** The replayed windows are ordered by origin
 and split chronologically, older 70 % calibration, newer 30 % held out and scored,
 so the stored coverage and width describe windows the correction never saw. Below
-144 calibration windows the correction is zero and the panel names both counts;
+144 calibration windows the correction is zero and the panel states both counts;
 the crate raises any lower threshold to 19, where the extreme levels' order
 statistics would clamp. A model whose horizon cannot be read from its descriptor
 is not fitted. While a rolled band is drawn, the BG panel's overlay and hindsight
@@ -298,13 +298,13 @@ row with no override. The guard measures preservation, not correctness: a
 wrong-signed response passes if the adapter keeps the sign, and exposing that is
 the sensitivity probe's job.
 
-**An adapter fails closed.** A model whose attached adapter cannot be applied — an
-unusable head, a graph with no `hidden` — publishes no forecast that cycle, rather
+**An adapter fails closed.** A model whose attached adapter cannot be applied (an
+unusable head, a graph with no `hidden`) publishes no forecast that cycle, rather
 than a frozen one that would be stored and alarmed on unmarked. The head's
 reproduction of `head_raw` is checked once per model at first run; a mismatch
 disables the adapter path for that model. The adapted fan is the one forecaster:
-drawn, stored, pushed, classified and rolled by the calculator. Adapters live in
-the `lora` table and ride the archive; a restore brings them back detached.
+drawn, stored, pushed, classified and rolled by the calculator. Adapters are in
+the `lora` table and are included in the archive; a restore brings them back detached.
 
 **Curve editing.** `Edit` on the BG panel selects a stretch by drag; **Cut** erases
 every stored BG in it, the only deliberate destruction of measured data in the app,
@@ -314,15 +314,15 @@ guard reads are taken against it.
 
 ## Safety posture
 
-**Advisory only. The app never actuates insulin** — no pump, no closed loop. It
+**Advisory only. The app never actuates insulin**: no pump, no closed loop. It
 recommends; the patient administers. That is the mitigation that makes
 model-driven calculators defensible at all.
 
-The fail-closed architecture, load-bearing and not to be weakened:
+The fail-closed architecture, essential and not to be weakened:
 
 - a **model-free** threshold and loss-of-signal alarm path, independent of
   inference and with no dependency on the inference module
-- a **forecast-degeneracy guard** in Rust — NaN, rail-pinned flat output,
+- a **forecast-degeneracy guard** in Rust: NaN, rail-pinned flat output,
   collapsed band, mis-ordered quantiles
 - **every rail structurally fail-closed** on missing or degenerate input: it
   blocks rather than silently doing nothing. No rail judges the anchor reading's
@@ -330,7 +330,7 @@ The fail-closed architecture, load-bearing and not to be weakened:
 - a point-of-decision confirmation the user must acknowledge
 
 Guard-rail *toggles* exist (bolus-IOB ceiling, predicted-low veto), but
-their thresholds are user-set and deliberately **unbounded** — the author
+their thresholds are user-set and deliberately **unbounded**: the author
 explicitly overrode a proposed compiled ceiling. Advisory-only plus manual
 administration is the safety net. Respect that decision.
 
@@ -349,7 +349,7 @@ vectors.
 Five, and none is a contract. Settings → Privacy lists them, each with its
 switch; **Offline** (`privacy.offline`) stops the first four at once.
 
-- **The Nightscout bridge** — one way, and only BG, carbohydrate and bolus, to a
+- **The Nightscout bridge** is one way, and sends only BG, carbohydrate and bolus, to a
   host speaking the Nightscout `/api/v1` subset. It sends whenever the user has
   configured a URL and a secret, left the switch on, and Offline is off. A plain
   `http://` URL is refused before a byte leaves unless the user opted that one
@@ -357,13 +357,13 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   the secret, the URL and every queued row at once.
   Not a specification: it binds nothing but `Polyphemus`, and nothing about it
   belongs in `SPEC/`.
-- **OpenStreetMap tile servers** — the exercise review's map fetches basemap
+- **OpenStreetMap tile servers.** The exercise review's map fetches basemap
   tiles directly while a bout is being read, when Map tiles
   (`privacy.map_tiles`) is on and Offline is off; otherwise it draws the track
   over cached tiles or a plain backdrop and requests nothing. Nothing of the
   patient's is sent, but the request discloses which tiles are being looked at,
   and a review of a recorded route is what that is a function of.
-- **The analysis server** (repository `polyphemus-backend`, the app's private backend) — only while Encrypted analysis (`privacy.analyze`,
+- **The analysis server** (repository `polyphemus-backend`, the app's private backend) is used only while Encrypted analysis (`privacy.analyze`,
   on by default) is on, Offline is off, and a server URL (`analyze.url`, empty
   by default) is set, in Settings → Polyphemus settings. **Analyze** on a capture
   in Twin → Captures sends it the CKKS-encrypted input vector of that photo
@@ -383,7 +383,7 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   sent only to the origin its code was redeemed on. `polyphemus-android`'s
   `docs/ANALYZE.md` is the public summary; the wire contract and the pipeline
   details belong to `polyphemus-backend`, not to `SPEC/`.
-- **Remote llama.cpp servers** — only while Remote models (`privacy.agent_remote`,
+- **Remote llama.cpp servers** are used only while Remote models (`privacy.agent_remote`,
   off by default) is on and Offline is off. The user adds servers in Models →
   Foundation; Connect, saving one and opening the workspace ask only for its
   model list and running context. **A question in the workspace, opened by
@@ -402,7 +402,7 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
   `http://` URL is refused unless that one host was opted in, and a redirect is
   not followed. The API key is Keystore-wrapped and is deleted when the URL
   moves to another origin.
-- **Android system backup and device transfer** — only while System backup
+- **Android system backup and device transfer** run only while System backup
   (`privacy.system_backup`, off by default) is on. `SystemBackupAgent` reads the
   switch from a mirror file in `noBackupFilesDir`, because a full backup runs
   without `PolyphemusApplication`. A cloud backup also needs the transport's
@@ -518,8 +518,8 @@ switch; **Offline** (`privacy.offline`) stops the first four at once.
 
 ## The measurement store
 
-Manual health logs — weight, blood pressure, pulse, sleep, temperature, SpO₂,
-ketone, labs, caffeine, alcohol — and the camera's pulse and respiration live in
+Manual health logs (weight, blood pressure, pulse, sleep, temperature, SpO₂,
+ketone, labs, caffeine, alcohol) and the camera's pulse and respiration are in
 one `measurement` table. It binds nothing but `Polyphemus`:
 
 - `MeasurementType` in `core/model` is the only definition of each type's key,
@@ -562,7 +562,7 @@ and both schedulers, so each event is dropped unsent, and
 `TelemetryManifestTest` pins the removal. A MediaPipe upgrade can bring it back:
 re-check the merged manifest.
 
-The bridge rides the durable outbox: one FIFO queue, drained each pass up to a
+The bridge uses the durable outbox: one FIFO queue, drained each pass up to a
 request budget, every row age- and size-evictable. A host that is off,
 unreachable, or rejecting its secret backs its rows off. Offline alone stands the
 queue down: no pass runs, so nothing is sent, backed off or evicted. A BG row is due the moment it is written; a treatment waits out the
@@ -577,7 +577,7 @@ sums every treatment carrying an `insulin` field and never reads `eventType`, so
 a day's long-acting lands there as one rapid bolus.
 
 Nothing bridged carries a bare grid timestamp. A BG entry carries the reading's
-unsnapped `measuredAtMs` — the sensor's own sample clock over the connected
+unsnapped `measuredAtMs`, the sensor's own sample clock over the connected
 session. A treatment carries its grid slot plus the sub-slot
 milliseconds of the instant it was logged (`loggedAtMs`, or `updatedAt` on a row
 without one), so an edit that moves the event moves it on the host. The host keys
@@ -589,17 +589,17 @@ gap-fills and warm-up values stay on the phone.
 
 The `/api/v1` write has no idempotency key, so a lost acknowledgement can
 duplicate an upload. The phone narrows that window by reading back before a
-retry; it does not close it. What comes back is not what was sent — the observed
+retry; it does not close it. What comes back is not what was sent: the observed
 host rewrites `notes` and `enteredBy`, normalises `created_at` to UTC,
 materialises absent amounts as `0`, and ignores `find[…]` queries outright.
 Recognition tolerates all of that and is pinned by tests carrying verbatim
 response bodies. Treat any new assumption about what a host preserves as false
 until a real response says otherwise.
 
-## Platform traps — HyperOS / MIUI
+## Platform traps: HyperOS / MIUI
 
-**Background BLE scanning stops when the screen locks.** Not a process kill — the
-foreground service survives and its heartbeat keeps advancing — the platform
+**Background BLE scanning stops when the screen locks.** This is not a process kill (the
+foreground service survives and its heartbeat keeps advancing): the platform
 *suspends* a backgrounded app's scan. `dumpsys bluetooth_manager` is decisive:
 the scan reads `Filter Suspended` rather than `Filter`. Scan *mode* is a red
 herring; a suspended scan delivers nothing at any mode, and `onScanFailed` never
@@ -637,12 +637,12 @@ setting restores them; it persists across reboot and cannot be set by an app on
 the user's behalf.
 
 **Install quirks.** Session-split installs fail with
-`INSTALL_FAILED_USER_RESTRICTED` — use `adb install -r`. A *new package* install
+`INSTALL_FAILED_USER_RESTRICTED`; use `adb install -r`. A *new package* install
 also needs a physical tap unless "Install via USB" is enabled.
 `POST_NOTIFICATIONS` prompts even after `install -g`; grant it before a scripted
 launch or the dialog stalls the launch.
 
-## Platform traps — Android 12 and other phone makers
+## Platform traps: Android 12 and other phone makers
 
 **Below API 33 the GATT stack calls only the value-less callbacks**, with the
 bytes on the shared characteristic. A callback that overrides only the
@@ -665,8 +665,8 @@ alert repeat inexactly rather than not at all.
 exempt from battery optimization. The CGM watchdog's restart depends on it; the
 app asks for the exemption once per install.
 
-**Phone makers add their own kill switches** — autostart, sleeping apps, app
-launch — whose state no app can read. Settings › Background opens the maker's
+**Phone makers add their own kill switches** (autostart, sleeping apps, app
+launch), whose state no app can read. Settings › Background opens the maker's
 page by component name and falls back to the app's details page, since the
 components move between OS releases. Only the Xiaomi component is confirmed to
 exist, on the test phone.
@@ -680,19 +680,19 @@ ignores `NewApi` in the generated sources only.
 - **`cargo test -p <libs>` skips the root binary.** A non-exhaustive match in a
   binary crate passes the test gate and fails `cargo build --release`. Always
   build the release profile in any Rust gate. Related: `cmd | tail` returns
-  *tail's* status and masks a cargo failure — capture `PIPESTATUS[0]`.
+  *tail's* status and masks a cargo failure; capture `PIPESTATUS[0]`.
 - **Room rejects leftover columns.** Room compares the live table to the entity
   exactly on open and crashes on launch on any difference, so a column removed
   from an entity must also leave the table: `ALTER TABLE … DROP COLUMN` on the
   bundled SQLite driver, not a leave-the-column migration. Verify a migration both
-  by instrumented test *and* by a real reinstall over old data — they catch
+  by instrumented test *and* by a real reinstall over old data: they catch
   different failures.
 - **Stale cross-compiled `.so`.** If the Rust sources are not declared as task
   inputs, Gradle repackages an old library while the bindings reference new
   functions. The signature is an `UnsatisfiedLinkError` naming
   `uniffi_..._checksum_func_*`.
 - **`cargo` and `cargo-ndk` must be on `PATH`** or the build fails.
-  `cargo install`ed tools live in `~/.cargo/bin`, not on the default path here.
+  `cargo install`ed tools are in `~/.cargo/bin`, not on the default path here.
 - **No NDK found skips the native build silently**, and the APK packages whatever
   `.so` an earlier build left in `build/generated/jniLibs`. The NDK is looked up
   under `ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, then the first SDK path set
@@ -702,18 +702,18 @@ ignores `NewApi` in the generated sources only.
   Release lint covers every module; a separate lint JVM beside the Gradle one
   exceeds a 4 GB build cap and is OOM-killed.
 - **Wrapping arithmetic in checksums.** A checksum that summed in wider precision
-  than the specification passed every published golden vector — none of which
-  overflowed — while failing on real data, where the fail-closed gate then dropped
+  than the specification passed every published golden vector (none of which
+  overflowed) while failing on real data, where the fail-closed gate then dropped
   every frame silently. Test against real captures, not only golden vectors.
 
 ## Driving the device over adb
 
 **Do not type text into the app with `adb shell input text`.** It has a known IME
-race that drops or rotates the first character — `localhost` arriving as
+race that drops or rotates the first character, with `localhost` arriving as
 `ocalhostl`.
 
-**When the phone cannot reach the laptop over the network** — access-point
-isolation on public WiFi is the usual cause — pipe the connection down the USB
+**When the phone cannot reach the laptop over the network** (access-point
+isolation on public WiFi is the usual cause), pipe the connection down the USB
 cable:
 
 ```sh
@@ -726,7 +726,7 @@ The mapping persists until the device disconnects or the adb server restarts;
 ## Debugging discipline
 
 When something that **used to work** breaks, it is a regression: something
-changed. Do not chase the symptom by disabling protections — optimization tiers,
+changed. Do not chase the symptom by disabling protections: optimization tiers,
 full-mode shrinking, keep-everything rules, lint, or safety gates. Ask what
 changed since it last worked, and inspect the resolved dependency graph for
 transitive version bumps before touching build flags. A version pin that restores

@@ -1,10 +1,10 @@
-# Polyphemus suite — shared working rules
+# Polyphemus suite: shared working rules
 
 ## Start here
 
 **You are running in `polyphemus-common`, which is not where the work happens.** This
 repository holds the specifications and rules the suite shares. The software
-lives in sibling checkouts, one directory up:
+is in sibling checkouts, one directory up:
 
 ```
 ../polyphemus-sim      ../polyphemus-ai      ../polyphemus-android      ../polyphemus-kde
@@ -13,31 +13,31 @@ lives in sibling checkouts, one directory up:
 Before doing anything in a project, read, in this order:
 
 1. This file, and `SPEC/invariants.md` for any shared concept you will touch.
-2. `../<PROJECT>/README.md` — what it is and how it is built and run.
-3. `../<PROJECT>/CLAUDE.md` — its local rules.
-4. `../<PROJECT>/.claude/skills/` — its skills. Several are **mandatory gates**;
+2. `../<PROJECT>/README.md`: what it is and how it is built and run.
+3. `../<PROJECT>/CLAUDE.md`: its local rules.
+4. `../<PROJECT>/.claude/skills/`: its skills. Several are **mandatory gates**;
    read their descriptions before you start.
-5. `../<PROJECT>/docs/` — its interface documentation. Several of those files are
-   **stubs**: the specification they name lives in `SPEC/` here, and the stub
-   carries only what is local to that project. Follow the pointer; do not
+5. `../<PROJECT>/docs/`: its interface documentation. Several of those files are
+   **stubs**: the specification they refer to is in `SPEC/` here, and the stub
+   contains only what is local to that project. Follow the pointer; do not
    reconstruct the specification from the stub.
 
 | Project | `CLAUDE.md` | Skills | `docs/` |
 | --- | --- | --- | --- |
-| `../polyphemus-sim` | yes | — | `math.md` |
-| `../polyphemus-ai` | yes | — | `INFERENCE.md` → `SPEC/inference.md` |
+| `../polyphemus-sim` | yes | none | `math.md` |
+| `../polyphemus-ai` | yes | none | `INFERENCE.md` → `SPEC/inference.md` |
 | `../polyphemus-android` | yes | `android-device-testing`, `publish-audit`, `terse-ui-text` | `CGM.md`; `INFERENCE.md` → `SPEC/inference.md`; `LINK_BLE.md` → `SPEC/link.md` |
-| `../polyphemus-kde` | yes | `kde-apply` | — |
+| `../polyphemus-kde` | yes | `kde-apply` | none |
 
 `CGM.md` must **never** be promoted here, in any part: see *What must never enter
 this repository*.
 
 `polyphemus-android`'s skills are mandatory gates in their own right, and its build and
-branch discipline live in its `CLAUDE.md` rather than here.
+branch discipline are in its `CLAUDE.md` rather than here.
 
 Write only to the project you were asked to change. Read the others freely.
 
-## Project memories — load them on demand
+## Project memories: load them on demand
 
 Each project keeps its own memory directory, outside its repository:
 
@@ -47,8 +47,8 @@ Each project keeps its own memory directory, outside its repository:
 
 Starting here means **only this repository's memory is loaded automatically**.
 Every sister project's memory is invisible until you read it, and some of it is
-load-bearing — that the model consumes carbohydrate as an appearance curve rather
-than a delivery schedule lives in a memory, not in any source file.
+recorded nowhere else: that the model consumes carbohydrate as an appearance curve
+rather than a delivery schedule is in a memory, not in any source file.
 
 **On demand, not in bulk.** Each directory has a `MEMORY.md` index, one line per
 memory. Read the index and open only the entries your task touches. There are
@@ -57,8 +57,8 @@ more than twenty for `polyphemus-android` alone.
 Two cautions:
 
 - **A memory records what was true when it was written.** It is not verified
-  against the code. If one names a file, a constant, a device, or a decision,
-  confirm it still holds. Where a memory and this specification disagree, this
+  against the code. If one mentions a file, a constant, a device, or a decision,
+  confirm it is still true. Where a memory and this specification disagree, this
   specification wins; where a memory and the code disagree, the code wins and the
   memory is a defect.
 - **Do not write a shared fact into a memory.** A memory is local, private and
@@ -66,14 +66,14 @@ Two cautions:
 
 ## The four repositories, and how they differ
 
-Two are **active** — running software that holds a patient's live record:
+Two are **active**, meaning running software that holds a patient's live record:
 
 | Repository | Role | Language |
 | --- | --- | --- |
 | `polyphemus-android` | The Android app. Reads the CGM, runs inference on device, owns the patient's data. | Kotlin + Rust |
 | `polyphemus-kde` | A Plasma wallpaper, a panel widget, and their BLE daemon. Shows what the phone pushes over the link. | Rust + QML |
 
-Two are **passive** — offline tooling, run by hand, not part of any running
+Two are **passive**, meaning offline tooling, run by hand, not part of any running
 system:
 
 | Repository | Role | Language |
@@ -83,10 +83,10 @@ system:
 
 This governs how strongly each shared fact binds. A disagreement that reaches
 `polyphemus-android` or `polyphemus-kde` at run time is a live defect: it misreads, misstores or
-misdisplays a patient record. One confined to the passive repositories surfaces at
+misdisplays a patient record. One confined to the passive repositories shows up at
 the next training or export run, where a human is present.
 
-## The rule that matters
+## One copy of every shared fact
 
 **Never create a second copy of a shared fact.**
 
@@ -103,8 +103,8 @@ report it rather than adding a third.
 **Specifications are single-copy, and that is checked.** `SPEC/invariants.md`,
 `SPEC/inference.md`, `SPEC/cache.md`, `SPEC/link.md` and `SPEC/zoo.md` exist here
 and nowhere else. A project
-that needs one keeps a **stub** at the path its readers expect, naming this
-document, pointing at the sibling checkout, and carrying only what is local to
+that needs one keeps a **stub** at the path its readers expect. The stub cites this
+document, links to the sibling checkout, and contains only what is local to
 that project. Never restore a copy.
 
 ```
@@ -114,7 +114,7 @@ scripts/check-no-copies.sh          # 0 = clean, 1 = a copy exists
 `check-no-copies.sh` fingerprints each specification with a handful of its own
 sentences and scans the four sibling checkouts, so it catches a copy under any
 filename, and a specification pasted into a source comment as readily as into a
-document. Editing a fingerprinted sentence silently disarms that fingerprint —
+document. Editing a fingerprinted sentence silently disarms that fingerprint, so
 change the script in the same commit. Run it before you finish anything that
 touched `SPEC/` or a project's `docs/`.
 
@@ -128,17 +128,37 @@ this repository obliges an update to this repository, in the same task. That
 includes a `SPEC/` invariant the change contradicts, a `PROJECTS/` entry it
 outdates, a deviation it resolves, and an open question it answers.
 
-If the correction is not yours to make — you were asked to work in one repository
-and the truth now lives in another — say so explicitly and name the file and the
+If the correction is not yours to make (you were asked to work in one repository
+and the fact now belongs to another), say so explicitly and give the file and the
 claim. An unreported staleness is indistinguishable from a fact.
 
 **State what is true now.** Every file here describes the suite as it stands, in
 the present tense. When an implementation catches up with the specification,
 **delete** the entry: do not annotate it "Resolved", do not leave the old
-behaviour beside the new one, and do not narrate what changed. The same holds for
-prose: describe the mechanism in place, not the one it replaced — unless the
+behaviour beside the new one, and do not narrate what changed. The same applies to
+prose: describe the mechanism in place, not the one it replaced, unless the
 superseded design is still on disk and could be reached by mistake, in which case
 it is a live trap and belongs here as one.
+
+## Wording
+
+Documentation and every string a person sees follow
+[the claudisms catalog](https://claudisms.ai/claudisms.md). Fetch it before writing
+either; do not copy it here.
+
+- No em dashes and no `---` dividers. Use a comma, a colon, parentheses or a new
+  sentence. A UI placeholder for a missing value is `-`.
+- A listed word stays where it is the exact technical term: a tensor's shape, a
+  record that carries a field.
+- Comments, KDoc, docstrings, logs and LLM prompts are out of scope.
+
+```
+scripts/check-claudisms.py [checkout ...]     # 0 = clean, 1 = found, 2 = could not run
+```
+
+The script catches only what is wrong in every sense, so a clean run does not
+replace reading the text against the catalog. Run it before you finish anything
+that touched a document or a visible string, in any project.
 
 ## Concepts governed by SPEC/
 
@@ -155,7 +175,7 @@ Changing any of these in one repository obliges you to check its counterparts:
 | The metric levels, band projection, CG-EGA anchoring | `SPEC/invariants.md` §6.1–6.3 | `polyphemus-ai` ↔ `polyphemus-android` |
 | The model descriptor format, graph cut, decode | `SPEC/inference.md` | `polyphemus-ai` → `polyphemus-android` |
 | The pretraining cache: row geometry, tail arms, doses, meta keys | `SPEC/cache.md` | `polyphemus-sim` → `polyphemus-ai` |
-| The conformal band correction — its apply AND its fit | `SPEC/inference.md` §8.4 | `polyphemus-ai` ↔ `polyphemus-android` |
+| The conformal band correction, its apply AND its fit | `SPEC/inference.md` §8.4 | `polyphemus-ai` ↔ `polyphemus-android` |
 | The link: pairing, session crypto, record layouts | `SPEC/link.md` | `polyphemus-android` → `polyphemus-kde` |
 | The zoo descriptor, window inputs, conformal band offsets | `SPEC/zoo.md` | `polyphemus-ai` → `polyphemus-android` |
 
@@ -166,11 +186,11 @@ Anything on that list is a cross-repository change. Read
 
 All four projects are research artifacts and advisory only. None is a medical
 device; none is clinically validated. No component may actuate insulin delivery.
-Every repository carries a disclaimer to this effect in its README — keep them
+Every repository has a disclaimer to this effect in its README. Keep them
 consistent in substance, and never weaken one.
 
-Where a calculation could mislead if wrong, prefer failing closed — withholding a
-number — over showing a value you cannot justify.
+Where a calculation could mislead if wrong, prefer failing closed (withholding a
+number) over showing a value you cannot justify.
 
 ## What must never enter this repository
 
@@ -197,14 +217,14 @@ in the repository that owns it and reference it from there.
 
 The sister repositories are checked out beside each other. Read them freely;
 write only to the one you were asked to change. A change to another repository is
-a separate, explicit task — report what it needs instead of reaching into it.
+a separate, explicit task: report what it needs instead of editing it.
 
 ### polyphemus-android has two branches, and most work belongs on both
 
 `polyphemus-android` keeps `main` and `private`. Both carry the reverse-engineered
-connected-session work — the connected sources and the session crypto. One thing
+connected-session work: the connected sources and the session crypto. One thing
 separates them: `private` reads a sensor past its rated life; `main` shows the
-sensor expired, stores and alarms on nothing past expiry, and carries no in-app
+sensor expired, stores and alarms on nothing past expiry, and has no in-app
 reset. `main` is published to `origin`; `private` is never published, and is pushed
 only to the private backup remote `personal`, as `private`. `.git/hooks/pre-push`
 matches that backup by URL and lets it take `private` alone, ungated. Every other
@@ -219,7 +239,7 @@ forecast fix, a UI change, a calculator rail, a schema migration, a dependency
 bump, a specification-driven correction: all of it. The branches are synced by
 hand, so nothing will notice for you.
 
-Apply the change to each branch **deliberately** — as its own commit on each —
+Apply the change to each branch **deliberately**, as its own commit on each,
 rather than merging or cherry-picking across the seam; a careless merge is how
 private content reached a then-pushable `main`, twice. When you cannot land both
 halves in one task, say which branch has the change and which does not.

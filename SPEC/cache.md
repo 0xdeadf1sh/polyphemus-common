@@ -8,11 +8,9 @@ builds its rows through `polyphemus-sim`'s own row builder: one implementation, 
 second copy in the trainer. This document fixes the row geometry, the
 counterfactual tails, and what the arrays on disk mean.
 
-**This is the only copy.** Changing anything below is a shared-contract change —
+**This is the only copy.** Changing anything below is a shared-contract change:
 read `../skills/shared-contract-change` first. `invariants.md` defines the grid,
 the units and the curves; this document says how a cached row is built from them.
-
----
 
 ## 1. Row geometry
 
@@ -25,9 +23,9 @@ One row is one patient on the five-minute grid:
 ```
 
 The context and the offset are not free. The context is `MAX_CONTEXT_PATCHES ×
-PATCH_SIZE` from `inference.md` §11, and the offset spans one day on the grid —
+PATCH_SIZE` from `inference.md` §11, and the offset spans one day on the grid,
 `288` steps. A cache built to other arithmetic trains a model that cannot consume
-it, so the two documents move together.
+it, so the two documents change together.
 
 The tail is a lower bound. A consumer forecasting `PREDICTION_PATCHES` patches
 reads the first `PREDICTION_PATCHES × PATCH_SIZE` steps of each arm, ignores the
@@ -41,8 +39,8 @@ The context ends **at the boundary**, so a consumer taking fewer than
 `MAX_CONTEXT_PATCHES` crops from the right end of the row.
 
 At the boundary the simulator is deep-copied once per arm, behaviour is switched
-off in the copy, the arm's dose is injected at tail step 0 — the first step after
-the context — and `tail_steps` steps run.
+off in the copy, the arm's dose is injected at tail step 0 (the first step after
+the context), and `tail_steps` steps run.
 
 ## 2. Behaviour off
 
@@ -67,11 +65,11 @@ behaviour-off continuation, and the arms differ only through the injected dose.
 
 ## 3. The four arms
 
-The order is frozen — the index is the arm's identity:
+The order is frozen, because the index is the arm's identity:
 
 | arm | name | boundary dose |
 | --- | --- | --- |
-| 0 | `none` | — |
+| 0 | `none` | none |
 | 1 | `bolus` | the row's bolus |
 | 2 | `carbs` | the row's carbohydrate |
 | 3 | `bolus_carbs` | both, unchanged |
@@ -79,7 +77,7 @@ The order is frozen — the index is the arm's identity:
 A 2×2 factorial: arm 3 reuses arm 1's bolus and arm 2's carbohydrate exactly.
 
 Doses are drawn **once per row** from a stream keyed on the row seed and
-dedicated to this draw — never the simulator's own `rng`, never its `_log_rng`.
+dedicated to this draw, never the simulator's own `rng`, never its `_log_rng`.
 Either of those advances a stream the population depends on, and the cache stops
 reproducing the one built without tails.
 
@@ -91,7 +89,7 @@ reproducing the one built without tails.
 
 The bolus is the patient's own analogue (`bolus_type`), the one the physiology
 absorbs at. Its logged PK shape comes from `bolus_pk_for_dose` on the intended
-dose, as a meal bolus does; `invariants.md` §5 holds the curve.
+dose, as a meal bolus does; `invariants.md` §5 defines the curve.
 
 ## 4. Logged and true
 
@@ -144,7 +142,7 @@ them:
 | `skills.npy` | `(pool_size, 4)` float32 | the patient skills, written like `icr.npy` |
 | `modality.npy` | `(pool_size,)` int8 | the patient's therapy: `0` MDI, `1` sensor-augmented pump, `2` automated insulin delivery |
 
-The per-step tails cover every exported channel the model or a diagnostic reads —
+The per-step tails cover every exported channel the model or a diagnostic reads:
 at least `bg_observed`, `bg`, `total_carb`, `total_insulin`, `basal_insulin`,
 `bolus_insulin`. Under `--events` the event channels are exported per-step too,
 so each of them has both arrays; the `tail_dose_` prefix is what keeps the two
@@ -182,7 +180,7 @@ geometry is in the cache, not in a constant the reader holds.
 
 ## 7. Normalisation statistics
 
-Fitted over the context **and all four whole tails** — every stored step, not the
-prefix a consumer reads — in the spaces `inference.md` §6
-fixes — blood glucose in Kovatchev risk space, the sparse channels in `log1p`
+Fitted over the context **and all four whole tails** (every stored step, not the
+prefix a consumer reads), in the spaces `inference.md` §6
+fixes: blood glucose in Kovatchev risk space, the sparse channels in `log1p`
 space. The stats file names exactly the channels of the layout it was fitted for.

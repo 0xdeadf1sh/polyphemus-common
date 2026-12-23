@@ -1,9 +1,9 @@
-# polyphemus-ai — working knowledge
+# polyphemus-ai: working knowledge
 
 Trains the forecasting transformer on `polyphemus-sim`'s synthetic traces and exports
 the ExecuTorch artifact plus the descriptor `polyphemus-android` loads. Python. MIT.
 
-Passive tooling — run by hand when a new model is wanted.
+Passive tooling, run by hand when a new model is wanted.
 
 ## The risk-v8 architecture
 
@@ -14,7 +14,7 @@ Inputs, the forecast target and the anchor are the raw post-noise simulator
 signals, glucose clamped to `[1, 400]` and carbohydrate/insulin floored at zero.
 `scipy` is not a dependency.
 
-**Kovatchev re-anchored to `[40, 400]`** — `../SPEC/invariants.md` §4 for the
+**Kovatchev re-anchored to `[40, 400]`.** See `../SPEC/invariants.md` §4 for the
 constants, the two-space rule, and why the anchors are not the clamp. The
 euglycaemic zero-risk centre sits near 128 mg/dL rather than 112.5.
 
@@ -43,16 +43,16 @@ a uniform cubic B-spline over the patch centres, gives every 5-minute step its o
 and the six spreads; the median is the anchor plus the delta. The head takes no
 position input. `step_weight` is stored in the checkpoint and shipped in the head
 file. The DILATE shape/time term of the loss is unchanged. `../SPEC/inference.md`
-§8.2 carries the nodes and the map. The lookahead gives the last horizon patch real
+§8.2 defines the nodes and the map. The lookahead gives the last horizon patch real
 trunk states past it, so the spline never repeats the last horizon node.
 
-**Configured capacity** — `D_MODEL` 16, `N_LAYERS` 16, `N_HEADS` 1, set through
+**Configured capacity**: `D_MODEL` 16, `N_LAYERS` 16, `N_HEADS` 1, set through
 `resize_model.py`. Context window `[48, 336]` patches (24–168 h); see
 `../SPEC/inference.md`.
 
 The clinical LBGI/HBGI indices in `polyphemus-sim` stay on the published constants so
 they remain comparable to the diabetes literature. **A cross-repo reviewer will
-flag the duplication as drift — it is not.** Model risk space only.
+flag the duplication as drift; it is not.** Model risk space only.
 
 ## Cache and statistics seam
 
@@ -72,7 +72,7 @@ so cached and simulated rows cannot drift.
 agent entering by the repository's own files reaches the contract.
 
 **Regenerate normalization statistics from the actual training cache**, not from
-a re-simulation — the re-simulate path skips the cache's hypoglycemia
+a re-simulation: the re-simulate path skips the cache's hypoglycemia
 oversampling.
 
 `normalization_stats.json` is gitignored, so a fresh clone has none. Every
@@ -86,7 +86,7 @@ loose file is only what an untrained run needs.
 replaces the two action curves with `polyphemus-sim`'s eight `EVENT_CHANNELS`, each
 dose at its onset step, read from a cache built with `cache_simulator.py
 --events`, whose `normalization_stats_events.json` is its statistics.
-`normalization.py` pins the normalized counts at 3 and 9 — `../SPEC/inference.md`
+`normalization.py` pins the normalized counts at 3 and 9: `../SPEC/inference.md`
 §6 fixes the first, `polyphemus-sim`'s `EVENT_CHANNELS` the second. A checkpoint is stamped
 `input_layout` and is one or the other; both export, the descriptor's `inputs`
 block carrying the layout, the masked-channel policy and each channel's transform.
@@ -158,8 +158,8 @@ the reference pipeline by `tests/data/chronos_bolt_golden.json`.
 algebra, the optimiser, and what the validation table measures. Its formulas are
 symbolic so a `resize_model.py` resize does not falsify them.
 
-The **consumer** side — the three spaces, the Kovatchev constants, the
-quantile-assembly algebra, the decode recipe — is `../SPEC/inference.md`, and
+The **consumer** side (the three spaces, the Kovatchev constants, the
+quantile-assembly algebra, the decode recipe) is `../SPEC/inference.md`, and
 `ARCHITECTURE.md` defers to it by name. Where the two appear to touch, the spec
 wins. `docs/INFERENCE.md` is the stub that routes there and lists where each
 concern is implemented.
@@ -191,14 +191,14 @@ unrecoverable.
   head file in the form of `../SPEC/inference.md`; `tools/t1dmai_card.py` writes
   their cards and `tools/publish_hf.py --t1dmai` uploads them. Checkpoints are not
   shipped.
-- **Generated figures and reports are gitignored wholesale** — on the order of a
+- **Generated figures and reports are gitignored wholesale**: on the order of a
   gigabyte of regenerable PNGs under `figures/`, `models/*/` and
   `metrics/**/figures/`. The source scripts stay. The exception is
   `screenshots/`, which is committed: `leaderboard.py` writes the light/dark
   plots the README embeds and `make_readme_figures.py` the diagrams
   `docs/USAGE.md` embeds, and those must survive a fresh clone. Keep it to
   figures those two documents reference.
-- **JSON summaries are gitignored too** — `metrics/*.json` and
+- **JSON summaries are gitignored too**: `metrics/*.json` and
   `models/comparison/data/`. The exception is `results/`: the per-model metrics
   and tables the README quotes.
 - `polyphemus-sim` ships as a documented external clone; the local symlink is
@@ -210,7 +210,7 @@ unrecoverable.
 `train.py` writes nine `cgega_*` keys into each checkpoint's `val_history` and
 into `logs/validation_log.csv` at validation time, and its call site passes
 reference then prediction. Every such column already on disk is the transposed
-statistic — reference and prediction reversed — and none of it can be recomputed,
+statistic (reference and prediction reversed), and none of it can be recomputed,
 each being the record of a training run that no longer exists to be re-scored.
 Only a retrain replaces those numbers.
 

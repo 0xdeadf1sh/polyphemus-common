@@ -1,11 +1,11 @@
 ---
 name: shared-contract-change
 description: >-
-  MANDATORY before changing anything the Polyphemus sister repositories share — the five-minute grid,
+  MANDATORY before changing anything the Polyphemus sister repositories share: the five-minute grid,
   tz_offset, physiologic units or scales, either Kovatchev risk space, the curve mathematics, the
   quantile/circadian forecast layout, the model descriptor format, the metric
   definitions, or the link. These exist in more
-  than one repository, in more than one language, and drift between them is silent — both sides
+  than one repository, in more than one language, and drift between them is silent: both sides
   keep working and one of them is wrong. Triggers: editing curve.rs, units.rs, KovatchevRisk.kt,
   GridStamper.kt, an exporter, or any constant this document names.
 ---
@@ -14,14 +14,14 @@ description: >-
 
 A change is a **shared-contract change** if a second repository would have to
 change too for the suite to stay coherent. Those fail differently: nothing
-errors, both sides keep transacting, and a number quietly means something else.
+errors, both sides keep transacting, and a number means something else.
 
 Work in order. Do not edit until step 2.
 
 ## 1. Establish what is actually changing
 
 Read `SPEC/invariants.md` for the concept, then find **every** implementation of
-it. Do not assume there are two — the Kovatchev transform was found in six
+it. Do not assume there are two: the Kovatchev transform was found in six
 places across three repositories and three languages.
 
 Search all four sibling checkouts:
@@ -52,7 +52,7 @@ entries are **deleted**, not annotated. See *Keeping this repository true* in
 ## 3. Change the implementations you were asked to change
 
 Write only to the repository you were asked to work in. For every other
-repository needing a corresponding change, **report it — do not reach in**.
+repository needing a corresponding change, **report it; do not reach in**.
 
 Consistency within one repository is not optional: applying a unit or scale
 change at one call site and not the others is worse than not applying it, because
@@ -60,7 +60,7 @@ the two halves then disagree inside a single program.
 
 ## 4. Prove it
 
-A test that pins a **number** is worth more than one that pins a shape. If a
+Prefer a test that pins a **number** to one that pins a shape. If a
 convention changed, add a case that fails against the old behaviour, and run it
 against the unmodified code to confirm it does.
 
@@ -78,7 +78,7 @@ scripts/check-no-copies.sh
 
 End with an explicit list: which repositories still need the corresponding
 change, which call sites were unreachable, which open questions the change
-depends on, and anything in `polyphemus-common` left stale — named by file and by claim.
+depends on, and anything in `polyphemus-common` left stale, named by file and by claim.
 
 ## What does not need this skill
 
@@ -87,5 +87,5 @@ whose effect stops at the edge of one repository. When in doubt, ask whether a
 second repository would have to change too.
 
 One thing still applies: a purely local change that falsifies something written
-in `polyphemus-common` — a project's gates, its module map, which backends it runs —
+in `polyphemus-common` (a project's gates, its module map, which backends it runs)
 owes that correction regardless.

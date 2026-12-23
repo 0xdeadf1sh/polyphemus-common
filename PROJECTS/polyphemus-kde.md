@@ -1,4 +1,4 @@
-# polyphemus-kde — working knowledge
+# polyphemus-kde: working knowledge
 
 A KDE Plasma 6 wallpaper, a panel widget, and the BLE daemon that feeds both. The
 daemon, `polyphemusd`, is a peripheral on the link (`../SPEC/link.md`) that sets
@@ -46,8 +46,8 @@ waits for the adapter to be powered and never powers it on.
 
 ## Checks
 
-- `cargo test` — link state machine, model, store.
-- `tools/render.sh` on `polyphemusd sample` output — offscreen GPU renders at seven
+- `cargo test`: link state machine, model, store.
+- `tools/render.sh` on `polyphemusd sample` output: offscreen GPU renders at seven
   resolutions, fresh and aged, through PySide6 and an X display. One layout: the
   graph edge to edge, the reading and statistics on a panel over its top-right
   corner. Then the panel widget, one line and stacked, on Breeze dark and light.

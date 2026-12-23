@@ -19,7 +19,7 @@ trap 'rm -rf "$PATDIR"' EXIT
 
 # Each spec's fingerprints, one per line, matched as fixed strings.
 cat >"$PATDIR/inference" <<'EOF'
-Every tensor lives in exactly one of three spaces
+Every tensor is in exactly one of three spaces
 Patch flatten order is step-major
 Position enters through RoPE alone
 the masked set is announced, never inferred
@@ -69,7 +69,7 @@ check_spec() {
   total=$(wc -l <"$patfile")
   while read -r count file; do
     [ "$count" -ge "$THRESHOLD" ] || continue
-    [ $found -eq 0 ] && printf '\n  %s — copies found:\n' "$name"
+    [ $found -eq 0 ] && printf '\n  %s: copies found:\n' "$name"
     printf '    %s (%s/%s fingerprints)\n' "$file" "$count" "$total"
     found=1
     fail=1
@@ -90,7 +90,7 @@ if [ $fail -ne 0 ]; then
 A specification has been copied into a sibling repository. Replace the copy with
 a stub pointing at the polyphemus-common document, folding any genuinely local content
 into that stub. If the copy is the newer of the two, amend the specification
-here first — the correction belongs in the original, not in the copy.
+here first: the correction belongs in the original, not in the copy.
 EOF
   exit 1
 fi

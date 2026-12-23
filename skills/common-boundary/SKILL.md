@@ -2,7 +2,7 @@
 name: common-boundary
 description: >-
   MANDATORY before adding, moving, or promoting any file into polyphemus-common. This repository is public
-  and is consumed by repositories that are not — polyphemus-android's private branch is never published and
+  and is consumed by repositories that are not: polyphemus-android's private branch is never published and
   carries the reverse-engineered CGM protocol document, the sensor reset and real patient data, and
   that repository has twice had to be deleted after such content reached GitHub. Triggers: "move this into common", "promote", "share
   this constant", "put it in the spec", adding any file under polyphemus-common, or copying anything out of
@@ -22,7 +22,7 @@ repository is the only complete remedy, and that has been necessary twice.
   derivation, serial-derived material, or reverse-engineered frame formats
 - device identifiers, serial numbers, MAC addresses, or anything naming a
   specific piece of hardware
-- real patient data in any form — traces, exports, screenshots, figures plotted
+- real patient data in any form: traces, exports, screenshots, figures plotted
   from them
 - credentials, bearer tokens, API keys, private network or tailnet addresses,
   hostnames, home directory paths
@@ -41,7 +41,7 @@ repository is the only complete remedy, and that has been necessary twice.
 
 1. **Name the source.** Which repository, which branch? An unpublished branch
    stops here.
-2. **Read it whole.** Not the part in use — the whole file. Promoting unread
+2. **Read it whole.** Read the full file, not only the part in use. Promoting unread
    content is how the last two exposures happened.
 3. **Ask what it reveals.** A constant can be innocuous and its variable name
    disclosing; a comment can name a device; an example value can be a real
@@ -54,7 +54,7 @@ repository is the only complete remedy, and that has been necessary twice.
 
 ## If something has already leaked
 
-Say so immediately and stop. Do not quietly amend it away. Establish first
+Say so immediately and stop. Do not amend it away without saying so. Establish first
 whether the repository has ever been pushed: content that has never left the
 machine can be rewritten out of history completely, and pushed content cannot.
 The two call for different responses, and the difference is not recoverable once

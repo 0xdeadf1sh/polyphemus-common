@@ -1,8 +1,8 @@
-# polyphemus-sim — working knowledge
+# polyphemus-sim: working knowledge
 
 Seed-driven generator of synthetic Type 1 Diabetes glucose traces. It models
-patient *behaviour* — carbohydrate intake, insulin action and insulin sensitivity
-— as factor curves, and runs them through the UVA/Padova model to produce blood
+patient *behaviour* (carbohydrate intake, insulin action and insulin sensitivity)
+as factor curves, and runs them through the UVA/Padova model to produce blood
 glucose. The simulator is deterministic: repeated runs are bitwise equal. Python.
 MIT.
 
@@ -10,7 +10,7 @@ Passive tooling. It produces the corpus `polyphemus-ai` pretrains on, builds the
 cache, and emits the normalization statistics that pipeline consumes.
 `../SPEC/cache.md` is that cache's contract: row geometry, the four
 counterfactual tails, the arrays and the meta keys. `cache_simulator.py` builds
-it — the 2016-step context, the four behaviour-off tails, the `tail_` and
+it: the 2016-step context, the four behaviour-off tails, the `tail_` and
 `tail_dose_` arrays, `skills.npy`, `modality.npy`, the geometry meta keys and
 `cache_format` `blosc2-ndarray-v5`. `cache_simulator.py`, `CLAUDE.md`, `README.md`,
 `docs/math.md` and both cache tests name `cache.md` by path, so an agent entering

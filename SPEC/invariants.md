@@ -4,16 +4,14 @@ Normative definitions shared across the Polyphemus suite. Where a repository's c
 disagrees with this document, one of the two is a defect; neither may be assumed
 correct without checking the other.
 
-Each invariant records which repositories it binds. `../CLAUDE.md` holds the
+Each invariant records which repositories it binds. `../CLAUDE.md` states the
 active/passive distinction that governs how strongly.
 
 Three companion specifications apply these definitions to a particular seam and
 are equally normative: `inference.md`, the model contract between the trainer and
 the app; `cache.md`, the pretraining-cache contract between the simulator and the
 trainer; and `link.md`, the link from the app to its BLE peripherals. All four
-are single-copy — see `../scripts/check-no-copies.sh`.
-
----
+are single-copy: see `../scripts/check-no-copies.sh`.
 
 ## 1. The five-minute grid
 
@@ -62,13 +60,13 @@ Anything aggregating by day states whether its day boundary is UTC or local; the
 two disagree for a quarter of the world and across every DST transition.
 
 `Polyphemus`'s statistics state it in the day-boundary block on `advanced_stats`
-in `crates/polyphemus-core/src/stats.rs`: every day-keyed reduction there — the weekday
+in `crates/polyphemus-core/src/stats.rs`: every day-keyed reduction there (the weekday
 × hour grid, the AGP ribbon, the six-hour diurnal buckets, MODD, ADRR and the
-day-to-day SD — is keyed on **local** time, resolved per sample from that
+day-to-day SD) is keyed on **local** time, resolved per sample from that
 sample's own `tz_offset`. CONGA needs no boundary: it compares readings a fixed
-lag apart, so a constant offset cancels. Its Kotlin-side daily reductions — the
-Correlation tab (`feature/stats/.../Correlation.kt`), the export's steps per day
-and the health report's per-day means — are also on **local** days by each row's
+lag apart, so a constant offset cancels. Its Kotlin-side daily reductions (the
+Correlation tab in `feature/stats/.../Correlation.kt`, the export's steps per day
+and the health report's per-day means) are also on **local** days by each row's
 own `tz_offset`; a sleep row counts on the day it ends, and a medication slot on
 its wall-clock day in the phone's zone.
 
@@ -87,7 +85,7 @@ written back.
 | Basal slot dose | units **delivered in that slot** | Not a rate. Summing slots yields a daily total. |
 | Glycaemic index | 0–100 | A GI, not a 0–1 fraction. |
 | Heart rate | bpm | |
-| Exercise | grams of carbohydrate equivalent | `Polyphemus` only, and no model input. Glucose disposal, expressed as the carbohydrate it offsets. Never a duration, an intensity, or an energy. Positive-valued; the sign lives in the equation that subtracts it. See §5. |
+| Exercise | grams of carbohydrate equivalent | `Polyphemus` only, and no model input. Glucose disposal, expressed as the carbohydrate it offsets. Never a duration, an intensity, or an energy. Positive-valued; the sign is in the equation that subtracts it. See §5. |
 | Duration | minutes | Everywhere `duration_min` appears. |
 | Rate constants | per hour | `ka_per_hour`, `ke_per_hour`. |
 | Timestamps | epoch milliseconds, UTC | |
@@ -136,7 +134,7 @@ and breaks that symmetry. Two implementations sharing the constants but clamping
 differently return different risk for the same glucose, and neither looks wrong.
 
 **The clamp fails closed.** An invalid, missing, or out-of-domain glucose reads as
-**maximal hypo risk** — the value at the low bound — never as the risk-neutral
+**maximal hypo risk** (the value at the low bound), never as the risk-neutral
 point. Zero on this scale is the *symmetry point*, roughly 112.5 mg/dL, which is
 perfect euglycaemia; mapping a garbage reading to zero announces an ideal glucose
 exactly when the input is least trustworthy. That direction is a safety property;
@@ -145,10 +143,10 @@ do not simplify it to a zero.
 ### Model risk space
 
 The same family, **re-anchored for the network**. The model's input and output BG
-both live here.
+are both in this space.
 
 The current anchoring (`ARCH_VERSION` `risk-v5` onward, `risk-v8` now) is solved so that `f(40) = -√10`
-and `f(400) = +√10` — risk 100 at both rails:
+and `f(400) = +√10`, risk 100 at both rails:
 
 ```
 SCALE = 2.2211457449985317   POWER = 1.084   OFFSET = 5.540076976170212
@@ -170,7 +168,7 @@ checkpoint ships different constants, and decoding it against the clinical ones
 misreads glucose badly and silently.
 
 The scale triple survives in two hardcoded copies with no shared source and no
-cross-repository equality test — `polyphemus-ai/utils.py` (`_KOVATCHEV_*`) and
+cross-repository equality test: `polyphemus-ai/utils.py` (`_KOVATCHEV_*`) and
 `polyphemus-sim/cache_simulator.py` (`NORM_BG_RISK_*`). Re-tuning the transform means
 editing both.
 
@@ -180,7 +178,7 @@ the pattern the constants themselves should follow.
 
 `Polyphemus` holds no copy. Its Rust core reads the block from the descriptor,
 **rejects** a descriptor that omits it rather than defaulting to any scale, and
-takes every model-path bound from it — the input clamp, the `f_inv` output clamp,
+takes every model-path bound from it: the input clamp, the `f_inv` output clamp,
 and the rail-pinned degeneracy test alike. A rail-pin check against a fixed
 20 mg/dL is meaningless for a model whose floor is its own descriptor's
 `BG_CLAMP_MIN`.
@@ -192,7 +190,7 @@ and the rail-pinned degeneracy test alike. A rail-pin check against a fixed
 2. A value in one space is never compared to, stored as, or displayed as a value
    in the other.
 3. **Risk space never leaves the decode.** Every BG the phone stores, draws or
-   sends — samples, prediction lines, quantile fans — is mg/dL. Decoding from
+   sends (samples, prediction lines, quantile fans) is mg/dL. Decoding from
    model space happens on the phone, before anything is stored.
 4. Only `polyphemus-ai` (which trains and exports) and `polyphemus-android` (which decodes) have
    any business with model space.
@@ -210,13 +208,13 @@ never an amount-in-body.
 
 What the rate *is* differs by channel:
 
-- **Carbohydrate — appearance (Ra) rate.** Grams entering the blood per bucket: a
+- **Carbohydrate: appearance (Ra) rate.** Grams entering the blood per bucket: a
   gamma curve shaped by the glycaemic index, spread across the absorption window.
   Not the moment of eating.
-- **Insulin — PK action rate.** Units of action per bucket across the duration of
+- **Insulin: PK action rate.** Units of action per bucket across the duration of
   insulin action: a gamma curve for a rapid bolus, a Bateman curve for a
   long-acting basal. Not the injection instant, and not a delivery schedule.
-- **Exercise — glucose disposal rate.** Grams of carbohydrate equivalent removed
+- **Exercise: glucose disposal rate.** Grams of carbohydrate equivalent removed
   from the blood per bucket: a gamma curve spread across the session and the
   ninety minutes after it. Not the session's duration, intensity, or energy cost.
   This channel binds `Polyphemus` alone: it records exercise and builds this
@@ -254,13 +252,13 @@ A long-acting basal is a Bateman curve over its action window:
 | degludec | 0.187 | 0.0277 | 133 |
 
 `ke` is the label half-life (13.9, 18.4, 25 h). `ka` puts the peak at 5.3 h for
-U100 — U300's half-AUC falls 3 h later at steady state (Becker 2015) — and 12 h
+U100 (U300's half-AUC falls 3 h later at steady state, Becker 2015) and 12 h
 for U300 and degludec. The window ends where 3% of the untruncated area remains.
 
 A pump has no long-acting analogue. It delivers its basal as the rapid analogue it
 boluses with, one amount per five-minute slot, and each slot is a rapid bolus
 curve of that amount. Every slot dose sits below the 0.5 U floor of the bolus
-formula, so every slot shares one shape — `θ` and duration at 0.5 U — and the
+formula, so every slot shares one shape (`θ` and duration at 0.5 U), and the
 basal channel is that shape convolved with the delivered slot amounts. A temporary
 rate or a suspension changes the amounts, never the shape.
 
@@ -303,8 +301,8 @@ bolus in the bucket it was injected in still reconciles against every daily
 total while being physiologically wrong at every point in between.
 Summing is the invariant; the shape is the meaning.
 
-Because a curve sums to its event total, the statistics that aggregate them —
-total daily dose, mean daily carbohydrate, the bolus:basal ratio — are bucket sums
+Because a curve sums to its event total, the statistics that aggregate them
+(total daily dose, mean daily carbohydrate, the bolus:basal ratio) are bucket sums
 and equal the sum of the underlying events.
 
 Amount-in-body is a **derived** quantity, not a stored one: insulin- and
@@ -328,7 +326,7 @@ circadian bins:  12
 How the model produces this layout is `inference.md` §8.
 
 The **order** of the fan levels is part of the contract, and consumers index it
-positionally — the median is read at index 3, not searched for. A producer
+positionally: the median is read at index 3, not searched for. A producer
 emitting the levels descending would mirror every interval silently, turning the
 95th percentile into the 5th while every value stays in range and every parse
 succeeds.
@@ -342,7 +340,7 @@ must be stated, not inferred.
 scored on the phone keys off the same four levels, or the two accuracy figures
 are not comparable.*
 
-Two of the levels above carry four names — one pair for the level metrics, one
+Two of the levels above have four names: one pair for the level metrics, one
 for the excursion detectors:
 
 | level | value | governs |
@@ -352,7 +350,7 @@ for the excursion detectors:
 | `HYPO_ALARM_QUANTILE_TAU` | `0.25` | the lower band edge whose dip below the hypo threshold raises the scored hypo alarm |
 | `HYPER_ALARM_QUANTILE_TAU` | `0.75` | the upper band edge whose rise above the hyper threshold raises the scored hyper alarm |
 
-Each is a **level resolved to a position by lookup** — the index is wherever that
+Each is a **level resolved to a position by lookup**: the index is wherever that
 value sits in the tuple above, never a literal `2` or `4`. A fan re-levelled
 without its consumers being re-pointed still parses, still validates, and scores a
 different quantile throughout.
@@ -364,7 +362,7 @@ position and cannot announce its own absence.
 
 **The two pairs are numerically equal today and separately named on purpose.**
 The band a metric scores against and the envelope an alarm reads are independent
-choices, and either may move without the other. Do not fold them into one
+choices, and either may change without the other. Do not fold them into one
 constant, and do not read today's equality as an alias.
 
 **None of the four is descriptor-carried.** Unlike the risk constants of §4 they
@@ -375,8 +373,8 @@ the values those copies take.
 The alarm reads a **band edge rather than the median** deliberately: the lower
 envelope crosses a hypo threshold before the median does, and the upper crosses a
 hyper threshold likewise, so an excursion is scored on its possibility rather than
-its expectation. Every other metric — RMSE, MAE, MARD, Clarke, CG-EGA, skill
-against persistence — scores the band projection of §6.2.
+its expectation. Every other metric (RMSE, MAE, MARD, Clarke, CG-EGA, skill
+against persistence) scores the band projection of §6.2.
 
 What the edge is compared *against* is the consumer's own hypo and hyper
 threshold: a fixed clinical pair in `polyphemus-ai`'s validation table, the patient's
@@ -398,14 +396,14 @@ Three definitional properties:
 - **zero error** wherever the truth lies inside the band;
 - **the distance to the nearer edge** wherever it lies outside;
 - a **degenerate band** (`lo == hi`) returns that common value, so the projection
-  reduces to a point forecast exactly — score a collapsed fan and the median-line
+  reduces to a point forecast exactly: score a collapsed fan and the median-line
   numbers come back unchanged.
 
 The projection replaces the prediction fed to the metrics and nothing else. Every
 downstream formula is untouched, which is what makes the two bases comparable.
 
 A wider band can only lower the error, so a band-projected figure means nothing on
-its own. Two numbers travel with it: the **realized coverage**, the fraction of
+its own. Two numbers accompany it: the **realized coverage**, the fraction of
 truth falling inside the band, whose target is
 `METRIC_BAND_TAU_HI − METRIC_BAND_TAU_LO`, and the **mean edge-to-edge width** in
 mg/dL. A band widened until it swallows every truth scores a flawless zero, and
@@ -414,7 +412,7 @@ those two are what expose it.
 The basis is part of every figure's identity. A band-projected error and a
 median-line error are different quantities measured on one forecast: report both
 if you wish, never in a single column, and never against an outside number
-without naming which basis yours is.
+without stating which basis yours is.
 
 ### 6.3 CG-EGA anchoring and window
 
@@ -422,8 +420,8 @@ without naming which basis yours is.
 
 CG-EGA scores a point-error grid and a rate-of-change grid jointly, so it needs a
 step *before* the forecast's first step to difference against. That step is the
-**persistence value** — the measured BG at the forecast's `made_at`, the same
-anchor the model's flat prior departs from — and never the first forecast step or
+**persistence value** (the measured BG at the forecast's `made_at`, the same
+anchor the model's flat prior departs from), and never the first forecast step or
 a zero:
 
 ```
@@ -431,10 +429,10 @@ dy[t] = (y[t] − y[t−1]) / 5          y[−1] := the persistence anchor
 ```
 
 for the truth and the forecast alike, in mg/dL per minute. The `5` is §1's grid in
-minutes — one forecast step, not the horizon. Every step in the window carries a
+minutes: one forecast step, not the horizon. Every step in the window carries a
 rate, the first included; a consumer that begins at `t = 1` scores one step fewer
-on a different alignment, which is not this statistic. A mismatched anchor — one
-lifted from another cycle — corrupts `dy` only at `t = 0`, the step at which a
+on a different alignment, which is not this statistic. A mismatched anchor (one
+lifted from another cycle) corrupts `dy` only at `t = 0`, the step at which a
 fast fall is most decisive.
 
 CG-EGA is scored over the **whole forecast window**, every step from first to
@@ -467,8 +465,8 @@ CG-EGA value without stating them.
   reference, where the published grid calls an upper-`D` failure-to-detect and
   this suite calls it `A`.
 - **The `lD` cell of the hyperglycaemia benign filter.** This suite marks it
-  benign; the published grid marks it erroneous — failure to detect a rise while
-  already hyperglycaemic. The paper's own totals settle it: with hyper benign at
+  benign; the published grid marks it erroneous (failure to detect a rise while
+  already hyperglycaemic). The paper's own totals confirm it: with hyper benign at
   9 % the stated weighted `A` = 84.6 % and `B` = 9.3 % both reproduce; at 10 % the
   second becomes 9.7 %. **Safety-relevant:** it moves points from erroneous to
   benign, in hyperglycaemia.
@@ -480,7 +478,7 @@ CG-EGA value without stating them.
   both rates on one origin at the cost of a transient at `t = 0`. Not a defect.
 
 Correcting the first three would make this suite literature-comparable and would
-have to move both implementations together. What is settled is that neither
+have to change both implementations together. Neither
 repository may claim the published grid while implementing this one.
 
 One consequence of §6.2: where the truth lies inside the band the projection
@@ -491,7 +489,7 @@ The rate grid is scored only where the band actually missed.
 
 *Binds: `polyphemus-android`.*
 
-`Polyphemus` records several CGM sensors at once. Each is **active** — its readings
+`Polyphemus` records several CGM sensors at once. Each is **active**: its readings
 are retained and the BG panel may be switched to it. Exactly one is also
 **authoritative**.
 
@@ -506,8 +504,6 @@ Authority implies activity; the converse does not hold.
 
 A sample carries `bg_source`, naming the sensor its `bg` came from. It is a label, not a key: one source is authoritative at a time, so a slot
 still holds one reading. A change in it between adjacent slots is a sensor change.
-
----
 
 ## Known deviations
 
@@ -531,8 +527,8 @@ them**; unifying them would be the defect.
    purposes. Never unify them.
 
 2. **The phone withholds a predicted alarm the scored one raises.** At the first
-   step where either §6.1 edge crosses, `Polyphemus` raises nothing if both do —
-   the hypo edge below low and the hyper edge at or above high — and reads the
+   step where either §6.1 edge crosses, `Polyphemus` raises nothing if both do
+   (the hypo edge below low and the hyper edge at or above high) and reads the
    forecast `UNSURE`. `polyphemus-ai`'s scored alarm has no such case.
 
 ## Open questions
