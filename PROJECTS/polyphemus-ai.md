@@ -61,8 +61,8 @@ polyphemus-ai's own cache builder is gone; it relies on
 cache, which also emits `normalization_stats.json` beside `meta.json`.
 `../SPEC/cache.md` is that cache's contract.
 
-`data.py` reads that contract. `SUPPORTED_CACHE_FORMATS` is
-`('blosc2-ndarray-v3',)`; it validates the `meta.json` geometry keys and holds
+`data.py` reads that contract. `SUPPORTED_CACHE_FORMATS` is the simulator's own
+`CACHE_FORMAT_VERSION`, imported; it validates the `meta.json` geometry keys and holds
 no simulated-hours scalar; a sample is one uniformly drawn arm of one row, the
 context cropped from the right end, the arm's tail doses the horizon input and
 its tail BG the target. Its un-cached path calls `polyphemus-sim`'s own row builder,

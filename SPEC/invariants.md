@@ -7,11 +7,11 @@ correct without checking the other.
 Each invariant records which repositories it binds. `../CLAUDE.md` states the
 active/passive distinction that governs how strongly.
 
-Three companion specifications apply these definitions to a particular seam and
+Four companion specifications apply these definitions to a particular seam and
 are equally normative: `inference.md`, the model contract between the trainer and
 the app; `cache.md`, the pretraining-cache contract between the simulator and the
-trainer; and `link.md`, the link from the app to its BLE peripherals. All four
-are single-copy: see `../scripts/check-no-copies.sh`.
+trainer; `link.md`, the link from the app to its BLE peripherals; and `zoo.md`,
+the zoo-model contract between the trainer and the app. All five are single-copy: see `../scripts/check-no-copies.sh`.
 
 ## 1. The five-minute grid
 
