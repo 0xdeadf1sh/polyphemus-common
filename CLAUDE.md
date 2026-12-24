@@ -37,33 +37,6 @@ branch discipline are in its `CLAUDE.md` rather than here.
 
 Write only to the project you were asked to change. Read the others freely.
 
-## Project memories: load them on demand
-
-Each project keeps its own memory directory, outside its repository:
-
-```
-~/.claude/projects/-home-omar-Desktop-<PROJECT>/memory/
-```
-
-Starting here means **only this repository's memory is loaded automatically**.
-Every sister project's memory is invisible until you read it, and some of it is
-recorded nowhere else: that the model consumes carbohydrate as an appearance curve
-rather than a delivery schedule is in a memory, not in any source file.
-
-**On demand, not in bulk.** Each directory has a `MEMORY.md` index, one line per
-memory. Read the index and open only the entries your task touches. There are
-more than twenty for `polyphemus-android` alone.
-
-Two cautions:
-
-- **A memory records what was true when it was written.** It is not verified
-  against the code. If one mentions a file, a constant, a device, or a decision,
-  confirm it is still true. Where a memory and this specification disagree, this
-  specification wins; where a memory and the code disagree, the code wins and the
-  memory is a defect.
-- **Do not write a shared fact into a memory.** A memory is local, private and
-  unversioned. A fact true for more than one project belongs in `SPEC/`.
-
 ## The four repositories, and how they differ
 
 Two are **active**, meaning running software that holds a patient's live record:
